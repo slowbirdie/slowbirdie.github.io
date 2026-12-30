@@ -1,0 +1,1039 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程 | 笨鸟Slie</title><meta name="author" content="slowbirdie"><meta name="copyright" content="slowbirdie"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程 前置条件 确保项目根目录已有 package.json，且已执行过 npm install。主题为 Butterfly。  安装 pagefind 1npm install pagefind --save-dev  修改 package.json 将 scripts.build 改为在 Hexo 生成后自动运行 P">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程">
+<meta property="og:url" content="https://slowbirdie.github.io/2026/12/30/PAGEFIND_INTEGRATION/index.html">
+<meta property="og:site_name" content="笨鸟Slie">
+<meta property="og:description" content="Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程 前置条件 确保项目根目录已有 package.json，且已执行过 npm install。主题为 Butterfly。  安装 pagefind 1npm install pagefind --save-dev  修改 package.json 将 scripts.build 改为在 Hexo 生成后自动运行 P">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&pid=hp&w=1920">
+<meta property="article:published_time" content="2026-12-30T06:57:46.203Z">
+<meta property="article:modified_time" content="2026-12-30T08:45:58.202Z">
+<meta property="article:author" content="slowbirdie">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&pid=hp&w=1920"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程",
+  "url": "https://slowbirdie.github.io/2026/12/30/PAGEFIND_INTEGRATION/",
+  "image": "https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&pid=hp&w=1920",
+  "datePublished": "2026-12-30T06:57:46.203Z",
+  "dateModified": "2026-12-30T08:45:58.202Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "slowbirdie",
+      "url": "https://slowbirdie.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://slowbirdie.github.io/2026/12/30/PAGEFIND_INTEGRATION/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//fonts.googleapis.com" crossorigin=""/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.15/dist/fancybox/fancybox.min.css" media="print" onload="this.media='all'"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!true && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Titillium+Web&amp;display=swap" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":1,"preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":200,"highlightFullpage":true,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '天',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: {"limitCount":150,"languages":{"author":"作者: slowbirdie","link":"链接: ","source":"来源: 笨鸟Slie","info":"著作权归作者所有。商业转载请联系作者获得授权，非商业转载请注明出处。"}},
+  lightbox: 'fancybox',
+  Snackbar: {"chs_to_cht":"已切换为繁体中文","cht_to_chs":"已切换为简体中文","day_to_night":"已切换为深色模式","night_to_day":"已切换为浅色模式","bgLight":"#49b1f5","bgDark":"#1f1f1f","position":"bottom-left"},
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: true,
+  islazyloadPlugin: false,
+  isAnchor: true,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="loading-box"><div class="loading-left-bg"></div><div class="loading-right-bg"></div><div class="spinner-box"><div class="configure-border-1"><div class="configure-core"></div></div><div class="configure-border-2"><div class="configure-core"></div></div><div class="loading-word">加载中...</div></div></div><script>(()=>{
+  const $loadingBox = document.getElementById('loading-box')
+  const $body = document.body
+  const preloader = {
+    endLoading: () => {
+      if ($loadingBox.classList.contains('loaded')) return
+      $body.style.overflow = ''
+      $loadingBox.classList.add('loaded')
+    },
+    initLoading: () => {
+      $body.style.overflow = 'hidden'
+      $loadingBox.classList.remove('loaded')
+    }
+  }
+
+  preloader.initLoading()
+
+  if (document.readyState === 'complete') {
+    preloader.endLoading()
+  } else {
+    window.addEventListener('load', preloader.endLoading)
+    document.addEventListener('DOMContentLoaded', preloader.endLoading)
+    // Add timeout protection: force end after 7 seconds
+    setTimeout(preloader.endLoading, 7000)
+  }
+
+  if (true) {
+    btf.addGlobalFn('pjaxSend', preloader.initLoading, 'preloader_init')
+    btf.addGlobalFn('pjaxComplete', preloader.endLoading, 'preloader_end')
+  }
+})()</script><div class="bg-animation" id="web_bg" style="background-image: url(https://cn.bing.com/th?id=OHR.MauiBeach_ZH-CN1435658101_UHD.jpg&amp;pid=hp&amp;w=1920);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/slowbirdie-icon.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" loading='lazy'/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">10</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 列表</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/shuoshuo/"><i class="fa-fw fas fa-comment-dots"></i><span> 说说</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&amp;pid=hp&amp;w=1920);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/logo.png" alt="Logo" loading='lazy'><span class="site-name">笨鸟Slie</span></a><a class="nav-page-title" href="/"><span class="site-name">Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 列表</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/shuoshuo/"><i class="fa-fw fas fa-comment-dots"></i><span> 说说</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-30T06:57:46.203Z" title="发表于 2026-12-30 14:57:46">2026-12-30</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-30T08:45:58.202Z" title="更新于 2026-12-30 16:45:58">2026-12-30</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">5228</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>24 分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container" data-pagefind-body><h1>Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</h1>
+<h2 id="前置条件">前置条件</h2>
+<p>确保项目根目录已有 <code>package.json</code>，且已执行过 <code>npm install</code>。主题为 Butterfly。</p>
+<hr>
+<h2 id="安装-pagefind">安装 pagefind</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">npm install pagefind <span class="attr">--save-dev</span></span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="修改-package-json">修改 package.json</h2>
+<p>将 <code>scripts.build</code> 改为在 Hexo 生成后自动运行 Pagefind 索引，并新增两个快捷命令：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">&quot;scripts&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;build&quot;</span><span class="punctuation">:</span> <span class="string">&quot;hexo generate &amp;&amp; pagefind --site public&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;clean&quot;</span><span class="punctuation">:</span> <span class="string">&quot;hexo clean&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;deploy&quot;</span><span class="punctuation">:</span> <span class="string">&quot;hexo deploy&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;server&quot;</span><span class="punctuation">:</span> <span class="string">&quot;hexo server&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;up&quot;</span><span class="punctuation">:</span> <span class="string">&quot;hexo clean &amp;&amp; npm run build &amp;&amp; hexo deploy&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;db&quot;</span><span class="punctuation">:</span> <span class="string">&quot;hexo clean &amp;&amp; npm run build &amp;&amp; hexo server&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>确认 <code>devDependencies</code> 中包含：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">&quot;devDependencies&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;pagefind&quot;</span><span class="punctuation">:</span> <span class="string">&quot;^1.6.0&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>执行 <code>npm install</code> 确保依赖已安装。</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>等价于</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run db</code></td>
+<td><code>hexo clean &amp;&amp; hexo g &amp;&amp; pagefind --site public &amp;&amp; hexo server</code></td>
+<td>本地预览</td>
+</tr>
+<tr>
+<td><code>npm run up</code></td>
+<td><code>hexo clean &amp;&amp; hexo g &amp;&amp; pagefind --site public &amp;&amp; hexo deploy</code></td>
+<td>部署到 GitHub Pages</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="创建搜索脚本">创建搜索脚本</h2>
+<p>在 <strong>主题目录</strong> <code>themes/butterfly/source/js/</code> 下创建 <code>pagefind-butterfly-search.js</code>：</p>
+<p><strong>文件位置说明：</strong></p>
+<ul>
+<li>脚本文件应放在 <strong>主题目录</strong> <code>themes/butterfly/source/js/</code> 下。</li>
+<li>Hexo 构建时，会将<strong>主题目录</strong> <code>themes/butterfly/source/js/</code> 中的 <code>.js</code> 文件复制到博客根目录的 <code>public/js/</code> 目录中。因此浏览器最终访问的路径是 <code>/js/pagefind-butterfly-search.js</code>，与下文“修改主题配置”章节中 <code>_config.butterfly.yml</code> 里的 <code>CDN.option.local_search: /js/pagefind-butterfly-search.js</code> 配置对应（这里先不需要修改配置，只是先了解对应关系）。</li>
+<li>脚本也可以放在博客根目录的 <code>source/js/</code> 中，构建后同样会出现在 <code>public/js/</code> 中，<strong>两个位置都可工作；推荐放在主题目录下，与主题其他 JS 文件（如 <code>main.js</code>）放在一起，便于统一管理。</strong></li>
+<li><strong>不要同时在两个位置放置同名文件</strong>，否则 Hexo 构建时会产生冲突。</li>
+</ul>
+<p>文件完整内容：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br><span class="line">195</span><br><span class="line">196</span><br><span class="line">197</span><br><span class="line">198</span><br><span class="line">199</span><br><span class="line">200</span><br><span class="line">201</span><br><span class="line">202</span><br><span class="line">203</span><br><span class="line">204</span><br><span class="line">205</span><br><span class="line">206</span><br><span class="line">207</span><br><span class="line">208</span><br><span class="line">209</span><br><span class="line">210</span><br><span class="line">211</span><br><span class="line">212</span><br><span class="line">213</span><br><span class="line">214</span><br><span class="line">215</span><br><span class="line">216</span><br><span class="line">217</span><br><span class="line">218</span><br><span class="line">219</span><br><span class="line">220</span><br><span class="line">221</span><br><span class="line">222</span><br><span class="line">223</span><br><span class="line">224</span><br><span class="line">225</span><br><span class="line">226</span><br><span class="line">227</span><br><span class="line">228</span><br><span class="line">229</span><br><span class="line">230</span><br><span class="line">231</span><br><span class="line">232</span><br><span class="line">233</span><br><span class="line">234</span><br><span class="line">235</span><br><span class="line">236</span><br><span class="line">237</span><br><span class="line">238</span><br><span class="line">239</span><br><span class="line">240</span><br><span class="line">241</span><br><span class="line">242</span><br><span class="line">243</span><br><span class="line">244</span><br><span class="line">245</span><br><span class="line">246</span><br><span class="line">247</span><br><span class="line">248</span><br><span class="line">249</span><br><span class="line">250</span><br><span class="line">251</span><br><span class="line">252</span><br><span class="line">253</span><br><span class="line">254</span><br><span class="line">255</span><br><span class="line">256</span><br><span class="line">257</span><br><span class="line">258</span><br><span class="line">259</span><br><span class="line">260</span><br><span class="line">261</span><br><span class="line">262</span><br><span class="line">263</span><br><span class="line">264</span><br><span class="line">265</span><br><span class="line">266</span><br><span class="line">267</span><br><span class="line">268</span><br><span class="line">269</span><br><span class="line">270</span><br><span class="line">271</span><br><span class="line">272</span><br><span class="line">273</span><br><span class="line">274</span><br><span class="line">275</span><br><span class="line">276</span><br><span class="line">277</span><br><span class="line">278</span><br><span class="line">279</span><br><span class="line">280</span><br><span class="line">281</span><br><span class="line">282</span><br><span class="line">283</span><br><span class="line">284</span><br><span class="line">285</span><br><span class="line">286</span><br><span class="line">287</span><br><span class="line">288</span><br><span class="line">289</span><br><span class="line">290</span><br><span class="line">291</span><br><span class="line">292</span><br><span class="line">293</span><br><span class="line">294</span><br><span class="line">295</span><br><span class="line">296</span><br><span class="line">297</span><br><span class="line">298</span><br><span class="line">299</span><br><span class="line">300</span><br><span class="line">301</span><br><span class="line">302</span><br><span class="line">303</span><br><span class="line">304</span><br><span class="line">305</span><br><span class="line">306</span><br><span class="line">307</span><br><span class="line">308</span><br><span class="line">309</span><br><span class="line">310</span><br><span class="line">311</span><br><span class="line">312</span><br><span class="line">313</span><br><span class="line">314</span><br><span class="line">315</span><br><span class="line">316</span><br><span class="line">317</span><br><span class="line">318</span><br><span class="line">319</span><br><span class="line">320</span><br><span class="line">321</span><br><span class="line">322</span><br><span class="line">323</span><br><span class="line">324</span><br><span class="line">325</span><br><span class="line">326</span><br><span class="line">327</span><br><span class="line">328</span><br><span class="line">329</span><br><span class="line">330</span><br><span class="line">331</span><br><span class="line">332</span><br><span class="line">333</span><br><span class="line">334</span><br><span class="line">335</span><br><span class="line">336</span><br><span class="line">337</span><br><span class="line">338</span><br><span class="line">339</span><br><span class="line">340</span><br><span class="line">341</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/*!</span></span><br><span class="line"><span class="comment"> * pagefind-butterfly-search.js</span></span><br><span class="line"><span class="comment"> *</span></span><br><span class="line"><span class="comment"> * 用 Pagefind 的内核接管 Butterfly 主题自带的搜索弹窗：</span></span><br><span class="line"><span class="comment"> * 保留主题原有的弹窗 DOM、动画与快捷键，只把检索与结果渲染换成 Pagefind。</span></span><br><span class="line"><span class="comment"> *</span></span><br><span class="line"><span class="comment"> * 注意：脚本依赖主题运行时的 btf 对象（animateIn / animateOut / overflowPaddingR）。</span></span><br><span class="line"><span class="comment"> */</span></span><br><span class="line">(<span class="keyword">function</span> (<span class="params"></span>) &#123;</span><br><span class="line">  <span class="string">&#x27;use strict&#x27;</span></span><br><span class="line"></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">BASE</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">  <span class="keyword">try</span> &#123;</span><br><span class="line">    <span class="variable constant_">BASE</span> = <span class="keyword">new</span> <span class="title function_">URL</span>(<span class="variable language_">document</span>.<span class="property">currentScript</span>.<span class="property">src</span>).<span class="property">pathname</span>.<span class="title function_">replace</span>(<span class="regexp">/\/js\/.*$/</span>, <span class="string">&#x27;&#x27;</span>)</span><br><span class="line">  &#125; <span class="keyword">catch</span> (e) &#123;</span><br><span class="line">    <span class="variable constant_">BASE</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">BUNDLE</span> = <span class="variable constant_">BASE</span> + <span class="string">&#x27;/pagefind/pagefind.js&#x27;</span></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">LIMIT</span> = <span class="number">20</span></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">DELAY</span> = <span class="number">250</span></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">EMPTY_TPL</span> = <span class="string">&#x27;没有找到与「$&#123;query&#125;」相关的内容&#x27;</span></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">STATS_TPL</span> = <span class="string">&#x27;找到 $&#123;hits&#125; 条结果&#x27;</span></span><br><span class="line"></span><br><span class="line">  <span class="comment">// 只保留文章页面（URL 匹配 /YYYY/MM/DD/ 格式），排除归档/分类/标签/404 等非文章页面</span></span><br><span class="line">  <span class="keyword">var</span> <span class="variable constant_">POST_URL_RE</span> = <span class="regexp">/^\/\d&#123;4&#125;\/\d&#123;2&#125;\/\d&#123;2&#125;\//</span></span><br><span class="line"></span><br><span class="line">  <span class="comment">// 分页配置：运行时从 GLOBAL_CONFIG 动态读取，避免 GLOBAL_CONFIG 未定义导致问题</span></span><br><span class="line">  <span class="keyword">var</span> getPaginationConfig = <span class="keyword">function</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> enable = <span class="literal">false</span></span><br><span class="line">    <span class="keyword">var</span> hitsPerPage = <span class="number">8</span></span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> <span class="variable constant_">GLOBAL_CONFIG</span> !== <span class="string">&#x27;undefined&#x27;</span> &amp;&amp; <span class="variable constant_">GLOBAL_CONFIG</span>.<span class="property">localSearch</span> &amp;&amp; <span class="variable constant_">GLOBAL_CONFIG</span>.<span class="property">localSearch</span>.<span class="property">pagination</span>) &#123;</span><br><span class="line">      enable = !!<span class="variable constant_">GLOBAL_CONFIG</span>.<span class="property">localSearch</span>.<span class="property">pagination</span>.<span class="property">enable</span></span><br><span class="line">      hitsPerPage = <span class="variable constant_">GLOBAL_CONFIG</span>.<span class="property">localSearch</span>.<span class="property">pagination</span>.<span class="property">hitsPerPage</span> || <span class="number">8</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> &#123; <span class="attr">enable</span>: enable, <span class="attr">hitsPerPage</span>: hitsPerPage &#125;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 分页状态（模块级）</span></span><br><span class="line">  <span class="keyword">var</span> currentPage = <span class="number">0</span></span><br><span class="line">  <span class="keyword">var</span> allResults = []</span><br><span class="line">  <span class="keyword">var</span> currentTerm = <span class="string">&#x27;&#x27;</span></span><br><span class="line"></span><br><span class="line">  <span class="keyword">var</span> pfPromise = <span class="literal">null</span></span><br><span class="line">  <span class="keyword">var</span> timer = <span class="literal">null</span></span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">$one</span> (<span class="params">selector</span>) &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="variable language_">document</span>.<span class="title function_">querySelector</span>(selector)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">$id</span> (<span class="params">id</span>) &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="variable language_">document</span>.<span class="title function_">getElementById</span>(id)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 回显用户输入前必须转义，否则关键词会被当作 HTML 解析</span></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">esc</span> (<span class="params">value</span>) &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="title class_">String</span>(value).<span class="title function_">replace</span>(<span class="regexp">/[&amp;&lt;&gt;&quot;&#x27;]/g</span>, <span class="keyword">function</span> (<span class="params">c</span>) &#123;</span><br><span class="line">      <span class="keyword">return</span> &#123; <span class="string">&#x27;&amp;&#x27;</span>: <span class="string">&#x27;&amp;amp;&#x27;</span>, <span class="string">&#x27;&lt;&#x27;</span>: <span class="string">&#x27;&amp;lt;&#x27;</span>, <span class="string">&#x27;&gt;&#x27;</span>: <span class="string">&#x27;&amp;gt;&#x27;</span>, <span class="string">&#x27;&quot;&#x27;</span>: <span class="string">&#x27;&amp;quot;&#x27;</span>, <span class="string">&quot;&#x27;&quot;</span>: <span class="string">&#x27;&amp;#39;&#x27;</span> &#125;[c]</span><br><span class="line">    &#125;)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 高亮匹配关键词（参考原版 hexo-blog-search 的 highlightKeyword）</span></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">highlight</span> (<span class="params">text, term</span>) &#123;</span><br><span class="line">    <span class="keyword">if</span> (!term) <span class="keyword">return</span> <span class="title function_">esc</span>(text)</span><br><span class="line">    <span class="keyword">var</span> reg = <span class="keyword">new</span> <span class="title class_">RegExp</span>(<span class="string">&#x27;(&#x27;</span> + <span class="title function_">escRegExp</span>(term) + <span class="string">&#x27;)&#x27;</span>, <span class="string">&#x27;gi&#x27;</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="title function_">esc</span>(text).<span class="title function_">replace</span>(reg, <span class="string">&#x27;&lt;mark class=&quot;search-keyword&quot;&gt;$1&lt;/mark&gt;&#x27;</span>)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">escRegExp</span> (<span class="params">str</span>) &#123;</span><br><span class="line">    <span class="keyword">return</span> str.<span class="title function_">replace</span>(<span class="regexp">/[.*+?^$&#123;&#125;()|[\]\\]/g</span>, <span class="string">&#x27;\\$&amp;&#x27;</span>)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">bundle</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">if</span> (!pfPromise) &#123;</span><br><span class="line">      pfPromise = <span class="keyword">import</span>(<span class="variable constant_">BUNDLE</span>)</span><br><span class="line">        .<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params">mod</span>) &#123;</span><br><span class="line">          <span class="keyword">return</span> <span class="title class_">Promise</span>.<span class="title function_">resolve</span>(mod.<span class="property">init</span> &amp;&amp; mod.<span class="title function_">init</span>()).<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params"></span>) &#123;</span><br><span class="line">            <span class="keyword">return</span> mod</span><br><span class="line">          &#125;)</span><br><span class="line">        &#125;)</span><br><span class="line">        .<span class="title function_">catch</span>(<span class="keyword">function</span> (<span class="params">e</span>) &#123;</span><br><span class="line">          <span class="keyword">throw</span> e</span><br><span class="line">        &#125;)</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> pfPromise</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">stats</span> (<span class="params">text</span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> box = $id(<span class="string">&#x27;local-search-stats&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (box) box.<span class="property">innerHTML</span> = <span class="string">&#x27;&lt;hr&gt;&lt;div class=&quot;search-result-stats&quot;&gt;&#x27;</span> + <span class="title function_">esc</span>(text) + <span class="string">&#x27;&lt;/div&gt;&#x27;</span></span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">clear</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> results = $id(<span class="string">&#x27;local-search-results&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (results) results.<span class="property">innerHTML</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">    <span class="keyword">var</span> box = $id(<span class="string">&#x27;local-search-stats&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (box) box.<span class="property">innerHTML</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">    <span class="keyword">var</span> pagination = $id(<span class="string">&#x27;local-search-pagination&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (pagination) pagination.<span class="property">style</span>.<span class="property">display</span> = <span class="string">&#x27;none&#x27;</span></span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 渲染指定页的搜索结果</span></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">renderPage</span> (<span class="params">items, term, pg</span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> results = $id(<span class="string">&#x27;local-search-results&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (!results) <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">// 分页切片</span></span><br><span class="line">    <span class="keyword">var</span> paginatedItems</span><br><span class="line">    <span class="keyword">if</span> (pg.<span class="property">enable</span>) &#123;</span><br><span class="line">      paginatedItems = items.<span class="title function_">slice</span>(currentPage * pg.<span class="property">hitsPerPage</span>, (currentPage + <span class="number">1</span>) * pg.<span class="property">hitsPerPage</span>)</span><br><span class="line">    &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">      paginatedItems = items</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (!paginatedItems.<span class="property">length</span>) &#123;</span><br><span class="line">      results.<span class="property">innerHTML</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">      <span class="title function_">stats</span>(<span class="variable constant_">EMPTY_TPL</span>.<span class="title function_">replace</span>(<span class="string">&#x27;$&#123;query&#125;&#x27;</span>, term))</span><br><span class="line">      <span class="keyword">var</span> pagination = $id(<span class="string">&#x27;local-search-pagination&#x27;</span>)</span><br><span class="line">      <span class="keyword">if</span> (pagination) pagination.<span class="property">style</span>.<span class="property">display</span> = <span class="string">&#x27;none&#x27;</span></span><br><span class="line">      <span class="keyword">return</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> html = paginatedItems.<span class="title function_">map</span>(<span class="keyword">function</span> (<span class="params">data, index</span>) &#123;</span><br><span class="line">      <span class="comment">// 序号：分页模式下按全局索引，非分页模式按当前索引</span></span><br><span class="line">      <span class="keyword">var</span> globalIndex = pg.<span class="property">enable</span> ? currentPage * pg.<span class="property">hitsPerPage</span> + index : index</span><br><span class="line">      <span class="keyword">var</span> title = <span class="title function_">highlight</span>((data.<span class="property">meta</span> &amp;&amp; data.<span class="property">meta</span>.<span class="property">title</span>) || data.<span class="property">url</span>, term)</span><br><span class="line">      <span class="keyword">var</span> excerpt = (data.<span class="property">excerpt</span> || <span class="string">&#x27;&#x27;</span>).<span class="title function_">replace</span>(<span class="regexp">/&lt;mark&gt;/g</span>, <span class="string">&#x27;&lt;mark class=&quot;search-keyword&quot;&gt;&#x27;</span>)</span><br><span class="line">      <span class="keyword">return</span> <span class="string">&#x27;&lt;li class=&quot;local-search-hit-item&quot; value=&quot;&#x27;</span> + (globalIndex + <span class="number">1</span>) + <span class="string">&#x27;&quot;&gt;&lt;a href=&quot;&#x27;</span> + <span class="title function_">esc</span>(data.<span class="property">url</span>) + <span class="string">&#x27;&quot;&gt;&lt;span class=&quot;search-result-title&quot;&gt;&#x27;</span> + title + <span class="string">&#x27;&lt;/span&gt;&lt;p class=&quot;search-result&quot;&gt;&#x27;</span> + excerpt + <span class="string">&#x27;&lt;/p&gt;&lt;/a&gt;&lt;/li&gt;&#x27;</span></span><br><span class="line">    &#125;).<span class="title function_">join</span>(<span class="string">&#x27;&#x27;</span>)</span><br><span class="line"></span><br><span class="line">    results.<span class="property">innerHTML</span> = <span class="string">&#x27;&lt;ol class=&quot;search-result-list&quot;&gt;&#x27;</span> + html + <span class="string">&#x27;&lt;/ol&gt;&#x27;</span></span><br><span class="line">    <span class="title function_">stats</span>(<span class="variable constant_">STATS_TPL</span>.<span class="title function_">replace</span>(<span class="string">&#x27;$&#123;hits&#125;&#x27;</span>, items.<span class="property">length</span>))</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 渲染分页</span></span><br><span class="line">    <span class="title function_">renderPagination</span>(items.<span class="property">length</span>, pg)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="variable language_">window</span>.<span class="property">pjax</span> &amp;&amp; <span class="variable language_">window</span>.<span class="property">pjax</span>.<span class="property">refresh</span>) <span class="variable language_">window</span>.<span class="property">pjax</span>.<span class="title function_">refresh</span>(results)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">renderPagination</span> (<span class="params">totalItems, pg</span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> pagination = $id(<span class="string">&#x27;local-search-pagination&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (!pagination) <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (!pg.<span class="property">enable</span> || totalItems &lt;= pg.<span class="property">hitsPerPage</span>) &#123;</span><br><span class="line">      pagination.<span class="property">style</span>.<span class="property">display</span> = <span class="string">&#x27;none&#x27;</span></span><br><span class="line">      <span class="keyword">return</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> nbPages = <span class="title class_">Math</span>.<span class="title function_">ceil</span>(totalItems / pg.<span class="property">hitsPerPage</span>)</span><br><span class="line">    <span class="keyword">var</span> isFirstPage = currentPage === <span class="number">0</span></span><br><span class="line">    <span class="keyword">var</span> isLastPage = currentPage === nbPages - <span class="number">1</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> maxVisiblePages = <span class="number">5</span></span><br><span class="line">    <span class="keyword">var</span> startPage = <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, currentPage - <span class="title class_">Math</span>.<span class="title function_">floor</span>(maxVisiblePages / <span class="number">2</span>))</span><br><span class="line">    <span class="keyword">var</span> endPage = <span class="title class_">Math</span>.<span class="title function_">min</span>(nbPages - <span class="number">1</span>, startPage + maxVisiblePages - <span class="number">1</span>)</span><br><span class="line">    <span class="keyword">if</span> (endPage - startPage + <span class="number">1</span> &lt; maxVisiblePages) &#123;</span><br><span class="line">      startPage = <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, endPage - maxVisiblePages + <span class="number">1</span>)</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> parts = []</span><br><span class="line">    <span class="keyword">if</span> (nbPages &gt; maxVisiblePages &amp;&amp; startPage &gt; <span class="number">0</span>) &#123;</span><br><span class="line">      parts.<span class="title function_">push</span>(<span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--page&quot;&gt;&lt;a class=&quot;ais-Pagination-link&quot; href=&quot;#&quot; data-page=&quot;0&quot;&gt;1&lt;/a&gt;&lt;/li&gt;&#x27;</span>)</span><br><span class="line">      <span class="keyword">if</span> (startPage &gt; <span class="number">1</span>) &#123;</span><br><span class="line">        parts.<span class="title function_">push</span>(<span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--ellipsis&quot;&gt;&lt;span class=&quot;ais-Pagination-link&quot;&gt;...&lt;/span&gt;&lt;/li&gt;&#x27;</span>)</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">for</span> (<span class="keyword">var</span> i = startPage; i &lt;= endPage; i++) &#123;</span><br><span class="line">      <span class="keyword">if</span> (i === currentPage) &#123;</span><br><span class="line">        parts.<span class="title function_">push</span>(<span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--page ais-Pagination-item--selected&quot;&gt;&lt;span class=&quot;ais-Pagination-link&quot;&gt;&#x27;</span> + (i + <span class="number">1</span>) + <span class="string">&#x27;&lt;/span&gt;&lt;/li&gt;&#x27;</span>)</span><br><span class="line">      &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">        parts.<span class="title function_">push</span>(<span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--page&quot;&gt;&lt;a class=&quot;ais-Pagination-link&quot; href=&quot;#&quot; data-page=&quot;&#x27;</span> + i + <span class="string">&#x27;&quot;&gt;&#x27;</span> + (i + <span class="number">1</span>) + <span class="string">&#x27;&lt;/a&gt;&lt;/li&gt;&#x27;</span>)</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (nbPages &gt; maxVisiblePages &amp;&amp; endPage &lt; nbPages - <span class="number">1</span>) &#123;</span><br><span class="line">      <span class="keyword">if</span> (endPage &lt; nbPages - <span class="number">2</span>) &#123;</span><br><span class="line">        parts.<span class="title function_">push</span>(<span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--ellipsis&quot;&gt;&lt;span class=&quot;ais-Pagination-link&quot;&gt;...&lt;/span&gt;&lt;/li&gt;&#x27;</span>)</span><br><span class="line">      &#125;</span><br><span class="line">      parts.<span class="title function_">push</span>(<span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--page&quot;&gt;&lt;a class=&quot;ais-Pagination-link&quot; href=&quot;#&quot; data-page=&quot;&#x27;</span> + (nbPages - <span class="number">1</span>) + <span class="string">&#x27;&quot;&gt;&#x27;</span> + nbPages + <span class="string">&#x27;&lt;/a&gt;&lt;/li&gt;&#x27;</span>)</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> prevLink = isFirstPage</span><br><span class="line">      ? <span class="string">&#x27;&lt;span class=&quot;ais-Pagination-link ais-Pagination-link--disabled&quot;&gt;&lt;i class=&quot;fas fa-angle-left&quot;&gt;&lt;/i&gt;&lt;/span&gt;&#x27;</span></span><br><span class="line">      : <span class="string">&#x27;&lt;a class=&quot;ais-Pagination-link&quot; href=&quot;#&quot; data-page=&quot;&#x27;</span> + (currentPage - <span class="number">1</span>) + <span class="string">&#x27;&quot;&gt;&lt;i class=&quot;fas fa-angle-left&quot;&gt;&lt;/i&gt;&lt;/a&gt;&#x27;</span></span><br><span class="line">    <span class="keyword">var</span> nextLink = isLastPage</span><br><span class="line">      ? <span class="string">&#x27;&lt;span class=&quot;ais-Pagination-link ais-Pagination-link--disabled&quot;&gt;&lt;i class=&quot;fas fa-angle-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&#x27;</span></span><br><span class="line">      : <span class="string">&#x27;&lt;a class=&quot;ais-Pagination-link&quot; href=&quot;#&quot; data-page=&quot;&#x27;</span> + (currentPage + <span class="number">1</span>) + <span class="string">&#x27;&quot;&gt;&lt;i class=&quot;fas fa-angle-right&quot;&gt;&lt;/i&gt;&lt;/a&gt;&#x27;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> listHtml = <span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--previousPage &#x27;</span> + (isFirstPage ? <span class="string">&#x27;ais-Pagination-item--disabled&#x27;</span> : <span class="string">&#x27;&#x27;</span>) + <span class="string">&#x27;&quot;&gt;&#x27;</span> + prevLink + <span class="string">&#x27;&lt;/li&gt;&#x27;</span> + parts.<span class="title function_">join</span>(<span class="string">&#x27;&#x27;</span>) + <span class="string">&#x27;&lt;li class=&quot;ais-Pagination-item ais-Pagination-item--nextPage &#x27;</span> + (isLastPage ? <span class="string">&#x27;ais-Pagination-item--disabled&#x27;</span> : <span class="string">&#x27;&#x27;</span>) + <span class="string">&#x27;&quot;&gt;&#x27;</span> + nextLink + <span class="string">&#x27;&lt;/li&gt;&#x27;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">// 查找或创建 &lt;ul class=&quot;ais-Pagination-list&quot;&gt;</span></span><br><span class="line">    <span class="keyword">var</span> list = pagination.<span class="title function_">querySelector</span>(<span class="string">&#x27;ul.ais-Pagination-list&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (!list) &#123;</span><br><span class="line">      list = <span class="variable language_">document</span>.<span class="title function_">createElement</span>(<span class="string">&#x27;ul&#x27;</span>)</span><br><span class="line">      list.<span class="property">className</span> = <span class="string">&#x27;ais-Pagination-list&#x27;</span></span><br><span class="line">      pagination.<span class="title function_">appendChild</span>(list)</span><br><span class="line">    &#125;</span><br><span class="line">    list.<span class="property">innerHTML</span> = listHtml</span><br><span class="line">    pagination.<span class="property">style</span>.<span class="property">display</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">run</span> (<span class="params">term</span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> spin = $id(<span class="string">&#x27;loading-status&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (spin) spin.<span class="title function_">removeAttribute</span>(<span class="string">&#x27;hidden&#x27;</span>)</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 运行时动态读取分页配置，确保 GLOBAL_CONFIG 已定义</span></span><br><span class="line">    <span class="keyword">var</span> pg = <span class="title function_">getPaginationConfig</span>()</span><br><span class="line"></span><br><span class="line">    <span class="title function_">bundle</span>()</span><br><span class="line">      .<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params">mod</span>) &#123; <span class="keyword">return</span> mod.<span class="title function_">search</span>(term) &#125;)</span><br><span class="line">      .<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params">res</span>) &#123;</span><br><span class="line">        <span class="comment">// 先获取所有结果数据（包含真正的 url 字段），再按文章 URL 过滤，最后取前 LIMIT 条</span></span><br><span class="line">        <span class="keyword">return</span> <span class="title class_">Promise</span>.<span class="title function_">all</span>(res.<span class="property">results</span>.<span class="title function_">map</span>(<span class="keyword">function</span> (<span class="params">item</span>) &#123; <span class="keyword">return</span> item.<span class="title function_">data</span>() &#125;))</span><br><span class="line">          .<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params">items</span>) &#123;</span><br><span class="line">            <span class="keyword">var</span> posts = items.<span class="title function_">filter</span>(<span class="keyword">function</span> (<span class="params">data</span>) &#123;</span><br><span class="line">              <span class="keyword">return</span> <span class="variable constant_">POST_URL_RE</span>.<span class="title function_">test</span>(data.<span class="property">url</span> || <span class="string">&#x27;&#x27;</span>)</span><br><span class="line">            &#125;)</span><br><span class="line">            <span class="keyword">return</span> posts.<span class="title function_">slice</span>(<span class="number">0</span>, <span class="variable constant_">LIMIT</span>)</span><br><span class="line">          &#125;)</span><br><span class="line">      &#125;)</span><br><span class="line">      .<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params">items</span>) &#123;</span><br><span class="line">        currentPage = <span class="number">0</span></span><br><span class="line">        allResults = items</span><br><span class="line">        currentTerm = term</span><br><span class="line">        <span class="title function_">renderPage</span>(items, term, pg)</span><br><span class="line">      &#125;)</span><br><span class="line">      .<span class="title function_">catch</span>(<span class="keyword">function</span> (<span class="params">e</span>) &#123;</span><br><span class="line">        <span class="variable language_">console</span>.<span class="title function_">error</span>(<span class="string">&#x27;Pagefind search error:&#x27;</span>, e)</span><br><span class="line">        <span class="keyword">var</span> results = $id(<span class="string">&#x27;local-search-results&#x27;</span>)</span><br><span class="line">        <span class="keyword">if</span> (results) results.<span class="property">innerHTML</span> = <span class="string">&#x27;&#x27;</span></span><br><span class="line">        <span class="keyword">var</span> box = $id(<span class="string">&#x27;local-search-stats&#x27;</span>)</span><br><span class="line">        <span class="keyword">if</span> (box) box.<span class="property">innerHTML</span> = <span class="string">&#x27;&lt;hr&gt;&lt;div class=&quot;search-result-stats&quot;&gt;错误：&#x27;</span> + <span class="title function_">esc</span>(<span class="title class_">String</span>(e &amp;&amp; e.<span class="property">message</span> ? e.<span class="property">message</span> : e)) + <span class="string">&#x27;&lt;/div&gt;&#x27;</span></span><br><span class="line">      &#125;)</span><br><span class="line">      .<span class="title function_">then</span>(<span class="keyword">function</span> (<span class="params"></span>) &#123; <span class="keyword">if</span> (spin) spin.<span class="title function_">setAttribute</span>(<span class="string">&#x27;hidden&#x27;</span>, <span class="string">&#x27;hidden&#x27;</span>) &#125;)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">onInput</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> input = $one(<span class="string">&#x27;.local-search-input input&#x27;</span>)</span><br><span class="line">    <span class="keyword">var</span> term = input ? input.<span class="property">value</span>.<span class="title function_">trim</span>() : <span class="string">&#x27;&#x27;</span></span><br><span class="line">    <span class="built_in">clearTimeout</span>(timer)</span><br><span class="line">    <span class="keyword">if</span> (!term) &#123;</span><br><span class="line">      <span class="title function_">clear</span>()</span><br><span class="line">      <span class="keyword">return</span></span><br><span class="line">    &#125;</span><br><span class="line">    timer = <span class="built_in">setTimeout</span>(<span class="keyword">function</span> (<span class="params"></span>) &#123; <span class="title function_">run</span>(term) &#125;, <span class="variable constant_">DELAY</span>)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">onKey</span> (<span class="params">event</span>) &#123;</span><br><span class="line">    <span class="keyword">if</span> (event.<span class="property">code</span> === <span class="string">&#x27;Escape&#x27;</span>) <span class="title function_">closeSearch</span>()</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">openSearch</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> mask = $id(<span class="string">&#x27;search-mask&#x27;</span>)</span><br><span class="line">    <span class="keyword">var</span> dialog = $one(<span class="string">&#x27;#local-search .search-dialog&#x27;</span>)</span><br><span class="line">    <span class="keyword">var</span> input = $one(<span class="string">&#x27;.local-search-input input&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (!mask || !dialog) <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="variable language_">window</span>.<span class="property">btf</span>) &#123;</span><br><span class="line">      btf.<span class="property">overflowPaddingR</span>.<span class="title function_">add</span>()</span><br><span class="line">      btf.<span class="title function_">animateIn</span>(mask, <span class="string">&#x27;to_show 0.5s&#x27;</span>)</span><br><span class="line">      btf.<span class="title function_">animateIn</span>(dialog, <span class="string">&#x27;titleScale 0.5s&#x27;</span>)</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (input &amp;&amp; !input.<span class="property">dataset</span>.<span class="property">pfBound</span>) &#123;</span><br><span class="line">      input.<span class="title function_">addEventListener</span>(<span class="string">&#x27;input&#x27;</span>, onInput)</span><br><span class="line">      input.<span class="property">dataset</span>.<span class="property">pfBound</span> = <span class="string">&#x27;1&#x27;</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">setTimeout</span>(<span class="keyword">function</span> (<span class="params"></span>) &#123; <span class="keyword">if</span> (input) input.<span class="title function_">focus</span>() &#125;, <span class="number">300</span>)</span><br><span class="line">    <span class="variable language_">document</span>.<span class="title function_">addEventListener</span>(<span class="string">&#x27;keydown&#x27;</span>, onKey)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">closeSearch</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> mask = $id(<span class="string">&#x27;search-mask&#x27;</span>)</span><br><span class="line">    <span class="keyword">var</span> dialog = $one(<span class="string">&#x27;#local-search .search-dialog&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (!mask || !dialog) <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="variable language_">window</span>.<span class="property">btf</span>) &#123;</span><br><span class="line">      btf.<span class="property">overflowPaddingR</span>.<span class="title function_">remove</span>()</span><br><span class="line">      btf.<span class="title function_">animateOut</span>(dialog, <span class="string">&#x27;search_close 0.5s&#x27;</span>)</span><br><span class="line">      btf.<span class="title function_">animateOut</span>(mask, <span class="string">&#x27;to_hide 0.5s&#x27;</span>)</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="variable language_">document</span>.<span class="title function_">removeEventListener</span>(<span class="string">&#x27;keydown&#x27;</span>, onKey)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 主题给 #loading-database 之后的所有兄弟节点设了 visibility: hidden，</span></span><br><span class="line">  <span class="comment">// 必须移掉这个提示节点，并让所有后续兄弟节点重新可见。</span></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">unlock</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> tip = $id(<span class="string">&#x27;loading-database&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (!tip) <span class="keyword">return</span></span><br><span class="line">    <span class="keyword">var</span> sib = tip.<span class="property">nextElementSibling</span></span><br><span class="line">    <span class="keyword">while</span> (sib) &#123;</span><br><span class="line">      sib.<span class="property">style</span>.<span class="property">visibility</span> = <span class="string">&#x27;visible&#x27;</span></span><br><span class="line">      sib = sib.<span class="property">nextElementSibling</span></span><br><span class="line">    &#125;</span><br><span class="line">    tip.<span class="title function_">remove</span>()</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">bind</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> button = $one(<span class="string">&#x27;#search-button &gt; .search&#x27;</span>)</span><br><span class="line">    <span class="keyword">var</span> close = $one(<span class="string">&#x27;#local-search .search-close-button&#x27;</span>)</span><br><span class="line">    <span class="keyword">var</span> mask = $id(<span class="string">&#x27;search-mask&#x27;</span>)</span><br><span class="line">    <span class="comment">// 用 onclick 赋值而非监听，pjax 换过 DOM 后重复绑定不会叠加</span></span><br><span class="line">    <span class="keyword">if</span> (button) button.<span class="property">onclick</span> = openSearch</span><br><span class="line">    <span class="keyword">if</span> (close) close.<span class="property">onclick</span> = closeSearch</span><br><span class="line">    <span class="keyword">if</span> (mask) mask.<span class="property">onclick</span> = closeSearch</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 分页点击事件委托</span></span><br><span class="line">    <span class="keyword">var</span> pagination = $id(<span class="string">&#x27;local-search-pagination&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> (pagination &amp;&amp; !pagination.<span class="property">dataset</span>.<span class="property">pfBound</span>) &#123;</span><br><span class="line">      pagination.<span class="title function_">addEventListener</span>(<span class="string">&#x27;click&#x27;</span>, <span class="keyword">function</span> (<span class="params">e</span>) &#123;</span><br><span class="line">        e.<span class="title function_">preventDefault</span>()</span><br><span class="line">        <span class="keyword">var</span> link = e.<span class="property">target</span>.<span class="title function_">closest</span>(<span class="string">&#x27;a[data-page]&#x27;</span>)</span><br><span class="line">        <span class="keyword">if</span> (link) &#123;</span><br><span class="line">          <span class="keyword">var</span> page = <span class="built_in">parseInt</span>(link.<span class="property">dataset</span>.<span class="property">page</span>, <span class="number">10</span>)</span><br><span class="line">          <span class="keyword">if</span> (!<span class="built_in">isNaN</span>(page) &amp;&amp; allResults.<span class="property">length</span> &gt; <span class="number">0</span>) &#123;</span><br><span class="line">            currentPage = page</span><br><span class="line">            <span class="keyword">var</span> pg = <span class="title function_">getPaginationConfig</span>()</span><br><span class="line">            <span class="title function_">renderPage</span>(allResults, currentTerm, pg)</span><br><span class="line">          &#125;</span><br><span class="line">        &#125;</span><br><span class="line">      &#125;)</span><br><span class="line">      pagination.<span class="property">dataset</span>.<span class="property">pfBound</span> = <span class="string">&#x27;1&#x27;</span></span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">function</span> <span class="title function_">init</span> (<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">if</span> (!$id(<span class="string">&#x27;local-search&#x27;</span>)) <span class="keyword">return</span></span><br><span class="line">    <span class="title function_">unlock</span>()</span><br><span class="line">    <span class="title function_">bind</span>()</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="keyword">if</span> (<span class="variable language_">document</span>.<span class="property">readyState</span> === <span class="string">&#x27;loading&#x27;</span>) &#123;</span><br><span class="line">    <span class="variable language_">document</span>.<span class="title function_">addEventListener</span>(<span class="string">&#x27;DOMContentLoaded&#x27;</span>, init)</span><br><span class="line">  &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">    <span class="title function_">init</span>()</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="variable language_">window</span>.<span class="title function_">addEventListener</span>(<span class="string">&#x27;pjax:complete&#x27;</span>, init)</span><br><span class="line">&#125;)()</span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="修改主题配置">修改主题配置</h2>
+<p>打开博客根目录下的 <code>_config.butterfly.yml</code>，找到 <code>search</code> 配置段：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">search:</span></span><br><span class="line">  <span class="attr">use:</span> <span class="string">local_search</span></span><br></pre></td></tr></table></figure>
+<p><strong>重要：Butterfly 主题中有两个不同的 <code>CDN</code> 配置，不要混淆：</strong></p>
+<ol>
+<li>
+<p><code>search.local_search.CDN</code>（<code>search</code> → <code>local_search</code> → <code>CDN</code>）：在 <code>config.pug</code>（<code>themes\butterfly\layout\includes\head\config.pug</code>）中会被赋给 <code>GLOBAL_CONFIG.localSearch.path</code>。<strong>Pagefind 脚本不读取这个字段</strong>，它只读取 <code>pagination.enable</code> 和 <code>pagination.hitsPerPage</code>。因此对 Pagefind 来说，这个 <code>CDN</code> 本身没有实际作用，但<strong>不能不管</strong>：当 <code>search.use: local_search</code> 时，若 <code>CDN</code> 为零值（空或未定义），<code>config.pug</code> 中 <code>local_search</code> 分支的 <code>path</code> 调用会失败，导致 Hexo 构建 HTML 失败。</p>
+<p>处理方式二选一：</p>
+<ul>
+<li>在 <code>_config.butterfly.yml</code> 中显式给 <code>search.local_search.CDN</code> 填一个非零值（如 <code>1</code>）；</li>
+<li>或直接编辑 <code>config.pug</code>（<code>themes\butterfly\layout\includes\head\config.pug</code>），在 <code>local_search</code> 分支中把 <code>CDN</code> 的定义与调用统统删掉。</li>
+</ul>
+<p>原版本地搜索脚本 <code>local-search.js</code> 位于 <code>themes\butterfly\source\js\search</code>，会被 <code>CDN.option.local_search</code> 替换掉。</p>
+</li>
+<li>
+<p><code>CDN.option.local_search</code>（<code>CDN</code> → <code>option</code> → <code>local_search</code>）：这是 Butterfly CDN 系统用于替换本地搜索脚本 URL 的配置。<strong>必须在此处填写 <code>/js/pagefind-butterfly-search.js</code></strong>，否则主题会加载原版 <code>local-search.js</code> 而不是你的 Pagefind 脚本，搜索无法工作。</p>
+</li>
+</ol>
+<p>找到 <code>CDN</code> 配置段，在 <code>option</code> 下添加：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">CDN:</span></span><br><span class="line">  <span class="attr">internal_provider:</span> <span class="string">local</span></span><br><span class="line">  <span class="attr">third_party_provider:</span> <span class="string">jsdelivr</span></span><br><span class="line">  <span class="attr">version:</span> <span class="literal">true</span></span><br><span class="line">  <span class="attr">option:</span></span><br><span class="line">    <span class="attr">local_search:</span> <span class="string">/js/pagefind-butterfly-search.js</span></span><br></pre></td></tr></table></figure>
+<p><strong>分页配置</strong>（可选）：在 <code>local_search</code> 下添加 <code>pagination</code> 配置。<strong>必须手动将 <code>enable</code> 设置为 <code>true</code></strong>，否则分页和序号不会显示：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">local_search:</span></span><br><span class="line">  <span class="comment"># Preload the search data when the page loads.</span></span><br><span class="line">  <span class="attr">preload:</span> <span class="literal">false</span></span><br><span class="line">  <span class="comment"># Show top n results per article, show all results by setting to -1</span></span><br><span class="line">  <span class="attr">top_n_per_article:</span> <span class="number">1</span></span><br><span class="line">  <span class="comment"># Unescape html strings to the readable one.</span></span><br><span class="line">  <span class="attr">unescape:</span> <span class="literal">false</span></span><br><span class="line">  <span class="comment"># Enable pagination for search results</span></span><br><span class="line">  <span class="attr">pagination:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">true</span>    <span class="comment"># 必须改为 true 才能启用分页和序号</span></span><br><span class="line">    <span class="comment"># Number of search results per page</span></span><br><span class="line">    <span class="attr">hitsPerPage:</span> <span class="number">8</span></span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>pagination.enable</code>: <code>true</code> 启用分页和结果序号，<code>false</code> 禁用（默认）</li>
+<li><code>pagination.hitsPerPage</code>: 每页显示的结果数量，默认 8</li>
+<li><code>preload</code>、<code>top_n_per_article</code>、<code>unescape</code> 无人读取，照填也不影响，属于主题内置脚本的遗留项。</li>
+<li><code>search.local_search.CDN</code> 对 Pagefind 无效，但按上述两种方式之一处理，避免 Hexo 构建 HTML 失败。</li>
+</ul>
+<p>开启分页后，搜索结果会显示蓝色小斜数字序号（1, 2, 3…），结果过多时会显示分页导航栏。</p>
+<hr>
+<h2 id="添加高亮-CSS-样式">添加高亮 CSS 样式</h2>
+<h3 id="原版-Butterfly-本地搜索插件（hexo-blog-search）的高亮实现">原版 Butterfly 本地搜索插件（hexo-blog-search）的高亮实现</h3>
+<blockquote>
+<p>⚠️ <strong>重要提示</strong>：原版 <code>.search-keyword</code> 的 CSS 定义位于 <code>themes/butterfly/source/css/_search/index.styl</code>（而非 <code>local-search.styl</code>），颜色变量定义在 <code>themes/butterfly/source/css/var.styl</code>。建议你去 GitHub Butterfly 主题源码确认以下文件的原始内容：</p>
+<ul>
+<li><code>themes/butterfly/source/css/_search/index.styl</code> — 原版 <code>.search-keyword</code> 的 CSS</li>
+<li><code>themes/butterfly/source/css/var.styl</code> — 颜色变量 <code>$search-keyword-highlight</code></li>
+<li><code>themes/butterfly/source/js/search/local-search.js</code> — 原版 <code>highlightKeyword()</code> 实现</li>
+</ul>
+</blockquote>
+<p><strong>JS 端</strong>：<code>themes/butterfly/source/js/search/local-search.js</code> 的 <code>highlightKeyword(val, slice)</code> 函数，使用 <code>&lt;mark class=&quot;search-keyword&quot;&gt;</code> 包裹标题和内容中的匹配关键词：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">parts.<span class="title function_">push</span>(<span class="string">`&lt;mark class=&quot;search-keyword&quot;&gt;<span class="subst">$&#123;val.substring(position, position + length)&#125;</span>&lt;/mark&gt;`</span>)</span><br></pre></td></tr></table></figure>
+<p>标题渲染：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">resultItem += <span class="string">`&lt;li class=&quot;local-search-hit-item&quot;&gt;&lt;a href=&quot;<span class="subst">$&#123;url.href&#125;</span>&quot;&gt;&lt;span class=&quot;search-result-title&quot;&gt;<span class="subst">$&#123;<span class="variable language_">this</span>.highlightKeyword(title, slicesOfTitle[<span class="number">0</span>])&#125;</span>&lt;/span&gt;`</span></span><br></pre></td></tr></table></figure>
+<p>内容渲染：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">resultItem += <span class="string">`&lt;p class=&quot;search-result&quot;&gt;<span class="subst">$&#123;<span class="variable language_">this</span>.highlightKeyword(content, slice)&#125;</span>...&lt;/p&gt;`</span></span><br></pre></td></tr></table></figure>
+<p><strong>CSS 端</strong>：原版 <code>.search-keyword</code> 定义分布在两个文件：</p>
+<p><code>themes/butterfly/source/css/var.styl:84</code> — 颜色变量：</p>
+<figure class="highlight stylus"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$search</span>-keyword-highlight = <span class="number">#F47466</span></span><br></pre></td></tr></table></figure>
+<p><code>themes/butterfly/source/css/_search/index.sty:212-215</code> — 样式定义：</p>
+<figure class="highlight stylus"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.search-keyword</span></span><br><span class="line">  <span class="attribute">background</span>: transparent</span><br><span class="line">  <span class="attribute">color</span>: <span class="variable">$search</span>-keyword-highlight   # 即 <span class="number">#F47466</span></span><br><span class="line">  <span class="attribute">font-weight</span>: <span class="number">600</span></span><br></pre></td></tr></table></figure>
+<p><strong>DOM 结构</strong>：<code>&lt;span class=&quot;search-result-title&quot;&gt;&lt;mark class=&quot;search-keyword&quot;&gt;匹配词&lt;/mark&gt;&lt;/span&gt;</code></p>
+<p><strong>关键点</strong>：原版高亮是<strong>背景透明（无背景色）、#F47466 字体色（珊瑚红）、字重 600</strong> — 不是 <code>#f00</code> 背景，也不是纯 <code>#f00</code> 字体。</p>
+<h3 id="Pagefind-与原版的关键差异">Pagefind 与原版的关键差异</h3>
+<ol>
+<li>
+<p><strong>标记机制不同</strong>：原版 front-end 加载所有文章 JSON，在 <code>highlightKeyword()</code> 中动态包裹匹配词；Pagefind 构建时生成静态索引，返回的 <code>meta.title</code> 是纯文本，<strong>没有自动加 <code>&lt;mark&gt;</code> 标记</strong>。因此 Pagefind 方案需要在 JS 里手动对标题加 <code>&lt;mark class=&quot;search-keyword&quot;&gt;</code> 标签。</p>
+</li>
+<li>
+<p><strong>颜色差异</strong>：原版使用 <code>$search-keyword-highlight = #F47466</code>（珊瑚红），而非 <code>#f00</code>（纯红）。如果你使用 <code>#f00</code>，颜色会偏红，与原版不一致。</p>
+</li>
+</ol>
+<h3 id="设置-CSS-样式">设置 CSS 样式</h3>
+<p>打开 <code>themes/butterfly/source/css/_search/local-search.styl</code>，在 <code>.search-dialog</code> 块内确保 <code>.search-keyword</code> 类存在（与原版 <code>index.styl</code> 保持一致）：</p>
+<figure class="highlight stylus"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.search-keyword</span></span><br><span class="line">  <span class="attribute">background</span>: transparent</span><br><span class="line">  <span class="attribute">color</span>: <span class="number">#F47466</span></span><br><span class="line">  <span class="attribute">font-weight</span>: <span class="number">600</span></span><br></pre></td></tr></table></figure>
+<p>如果生成的 <code>public/css/index.css</code> 中没有此样式，直接在文件中添加：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.search-keyword</span> &#123;</span><br><span class="line">  <span class="attribute">font-weight</span>: <span class="number">600</span>;</span><br><span class="line">  <span class="attribute">color</span>: <span class="number">#F47466</span>;</span><br><span class="line">  <span class="attribute">background</span>: transparent;</span><br><span class="line">&#125;</span><br><span class="line"><span class="selector-id">#local-search</span> <span class="selector-class">.search-keyword</span> &#123;</span><br><span class="line">  <span class="attribute">font-weight</span>: <span class="number">600</span>;</span><br><span class="line">  <span class="attribute">color</span>: <span class="number">#F47466</span>;</span><br><span class="line">  <span class="attribute">background</span>: transparent;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p><strong>注意</strong>：不要给 <code>.search-keyword</code> 添加 <code>background-color: #f00</code> 或其他背景色。原版使用 <code>background: transparent</code>，高亮仅通过 <code>#F47466</code> 字体色和 <code>font-weight: 600</code> 实现。</p>
+</blockquote>
+<h2 id="圈定索引范围（只索引文章正文，排除导航和侧栏）">圈定索引范围（只索引文章正文，排除导航和侧栏）</h2>
+<p><strong>重要：</strong> Pagefind 默认会索引整个 HTML 页面的 <code>&lt;body&gt;</code> 内容，包括导航栏、侧栏、页脚、广告等非正文内容。如果不加限制，搜索结果会包含大量无关页面，搜索体验很差。</p>
+<h3 id="方案-A：使用-data-pagefind-body（推荐）">方案 A：使用 <code>data-pagefind-body</code>（推荐）</h3>
+<p>在文章模板中，给正文容器添加 <code>data-pagefind-body</code> 属性，Pagefind 只会索引该区域内的内容。</p>
+<p>修改 <code>themes/butterfly/layout/post.pug</code>，找到文章正文容器：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">article#article-container.container.post-content</span><br></pre></td></tr></table></figure>
+<p>改为：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">article#article-container.container.post-content(data-pagefind-body)</span><br></pre></td></tr></table></figure>
+<p>这样 Pagefind 只索引文章正文区域，不会把导航、侧栏、页脚等索引进去。</p>
+<h3 id="方案-B：使用-data-pagefind-ignore">方案 B：使用 <code>data-pagefind-ignore</code></h3>
+<p>如果不想给正文加标记，可以给不想索引的区域添加 <code>data-pagefind-ignore</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">#sidebar(data-pagefind-ignore)</span><br><span class="line">#footer(data-pagefind-ignore)</span><br><span class="line">#nav(data-pagefind-ignore)</span><br></pre></td></tr></table></figure>
+<p>Pagefind 会自动跳过带有 <code>data-pagefind-ignore</code> 的元素及其子元素。</p>
+<h3 id="验证">验证</h3>
+<p>构建后，检查 <code>public/pagefind/zh-cn_*.pf_fragment</code> 文件内容，应该只包含文章正文相关的文字，不应包含导航菜单、侧栏小工具等无关内容。</p>
+<hr>
+<h2 id="构建并启动">构建并启动</h2>
+<p>在项目根目录执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">npm run build</span><br></pre></td></tr></table></figure>
+<p>这将执行 <code>hexo generate &amp;&amp; pagefind --site public</code>，生成静态文件并建立 Pagefind 搜索索引。</p>
+<p>启动本地服务器：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">hexo server <span class="attr">-p</span> 4001</span><br></pre></td></tr></table></figure>
+<p>访问 <code>http://localhost:4001/</code>。</p>
+<hr>
+<h2 id="测试步骤">测试步骤</h2>
+<ol>
+<li>浏览器访问 <code>http://localhost:4001/</code></li>
+<li>按 <strong>Ctrl + F5</strong> 强制刷新（清除缓存，确保加载最新的 JS 和 CSS）</li>
+<li>点击博客顶部的搜索按钮（放大镜图标），打开搜索弹窗</li>
+<li>输入关键词，例如 <code>Hello</code>、<code>hexo</code>、<code>World</code></li>
+<li>观察：
+<ul>
+<li>搜索弹窗中是否显示文章结果？</li>
+<li>标题和内容中的匹配关键词是否呈现赤色字体（无背景色）？</li>
+<li>结果是否只包含文章页面（不包含归档、分类、标签、404 等）？</li>
+<li>结果列表前是否有蓝色小斜数字序号（1, 2, 3…）？</li>
+<li>如果开启了分页（<code>pagination.enable: true</code>）且结果数量超过每页数量，是否显示分页导航栏？</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="常见问题排查">常见问题排查</h2>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>原因</th>
+<th>解决方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>搜索显示&quot;搜索索引暂时不可用&quot;</td>
+<td>访问了未生成 pagefind 目录的旧服务器端口</td>
+<td>访问 <code>http://localhost:4001/</code>，确保先执行 <code>npm run build</code></td>
+</tr>
+<tr>
+<td>搜索结果包含非文章页面</td>
+<td>URL 过滤未生效</td>
+<td>检查 <code>POST_URL_RE = /^\/\d{4}\/\d{2}\/\d{2}\//</code> 是否正确配置</td>
+</tr>
+<tr>
+<td>搜索结果标题无赤色字体</td>
+<td>CSS 样式未生效</td>
+<td>检查 <code>public/css/index.css</code> 中是否有 <code>.search-keyword { font-weight: 600; color: #F47466; background: transparent; }</code>，或按 Ctrl+F5 强制刷新</td>
+</tr>
+<tr>
+<td>浏览器控制台报错 <code>Failed to fetch dynamically imported module</code></td>
+<td><code>/pagefind/pagefind.js</code> 返回 404</td>
+<td>确认已执行 <code>npm run build</code> 生成 pagefind 索引，且访问的是包含 pagefind 目录的服务器端口</td>
+</tr>
+<tr>
+<td>搜索结果包含导航、侧栏等非文章内容</td>
+<td>未按文章范围索引</td>
+<td>按“圈定索引范围”章节添加 <code>data-pagefind-body</code> 或 <code>data-pagefind-ignore</code> 属性后重新构建</td>
+</tr>
+<tr>
+<td>搜索结果高亮显示为黄色背景</td>
+<td>使用了原生 <code>&lt;mark&gt;</code> 标签但未加 <code>class=&quot;search-keyword&quot;</code></td>
+<td>确保 JS 中 <code>highlight()</code> 函数生成的是 <code>&lt;mark class=&quot;search-keyword&quot;&gt;</code></td>
+</tr>
+<tr>
+<td>搜索结果没有序号</td>
+<td>分页未启用</td>
+<td>在 <code>_config.butterfly.yml</code> 中设置 <code>local_search.pagination.enable: true</code></td>
+</tr>
+<tr>
+<td>搜索结果没有分页导航</td>
+<td>分页未启用或结果数量未超过每页数量</td>
+<td>检查 <code>local_search.pagination.enable</code> 是否为 <code>true</code>，且结果数量需超过 <code>hitsPerPage</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="验证清单">验证清单</h2>
+<p>构建完成后，确认以下内容：</p>
+<ul>
+<li>[ ] <code>public/pagefind/</code> 目录存在，包含 <code>pagefind.js</code>、<code>pagefind-entry.json</code> 等文件</li>
+<li>[ ] 所有生成的 HTML 文件包含 <code>&lt;script src=&quot;/js/pagefind-butterfly-search.js&quot;&gt;&lt;/script&gt;</code></li>
+<li>[ ] <code>public/js/pagefind-butterfly-search.js</code> 存在</li>
+<li>[ ] <code>public/css/index.css</code> 包含 <code>.search-keyword { font-weight: 600; color: #F47466; background: transparent; }</code></li>
+<li>[ ] 访问 <code>http://localhost:4001/pagefind/pagefind.js</code> 返回 HTTP 200</li>
+</ul>
+<hr>
+<h2 id="直观验证：查看-Pagefind-分片文件">直观验证：查看 Pagefind 分片文件</h2>
+<p>Pagefind 最显著的特征是其静态索引分片。构建完成后，打开 <code>public/pagefind/</code> 目录，应当能看到以下几类文件：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">public/pagefind/</span><br><span class="line">├── pagefind.js                    # 主入口（运行时）</span><br><span class="line">├── pagefind-entry.json            # 索引入口（运行时）</span><br><span class="line">├── pagefind-worker.js             # Web Worker（运行时）</span><br><span class="line">├── wasm.unknown.pagefind          # WASM 模块（运行时）</span><br><span class="line">├── pagefind-ui.js / pagefind-ui.css   # UI 组件（运行时）</span><br><span class="line">├── pagefind.zh-cn_*.pf_meta       # 语言元数据（分片类型 1）</span><br><span class="line">├── zh-cn_*.pf_index               # 搜索索引分片（分片类型 2）</span><br><span class="line">└── zh-cn_*.pf_fragment            # 内容分片（分片类型 3，数量最多）</span><br></pre></td></tr></table></figure>
+<p>Pagefind 的分片文件分为三类：</p>
+<ol>
+<li><strong><code>.pf_meta</code></strong> — 语言元数据（如 <code>pagefind.zh-cn_*.pf_meta</code>）</li>
+<li><strong><code>.pf_index</code></strong> — 搜索索引分片（如 <code>zh-cn_*.pf_index</code>）</li>
+<li><strong><code>.pf_fragment</code></strong> — 内容分片（如 <code>zh-cn_*.pf_fragment</code>，数量最多，每个对应一部分可被检索的内容）</li>
+</ol>
+<p>其中 <code>.pf_fragment</code> 文件是 Pagefind 将网页内容切分后的搜索片段，是 Pagefind 静态索引最显著的特征。如果这些 <code>.pf_fragment</code> 文件存在且非空，说明 Pagefind 已成功为站点生成静态搜索索引。</p>
+<p>可以用以下命令快速查看分片数量：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># PowerShell：查看 fragment 文件数量</span></span><br><span class="line"><span class="built_in">Get-ChildItem</span> <span class="literal">-LiteralPath</span> <span class="string">&quot;public/pagefind/*.pf_fragment&quot;</span> | <span class="built_in">Measure-Object</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看具体内容</span></span><br><span class="line"><span class="built_in">Get-Content</span> <span class="literal">-LiteralPath</span> <span class="string">&quot;public/pagefind/zh-cn_*.pf_fragment&quot;</span> | <span class="built_in">Select-Object</span> <span class="literal">-First</span> <span class="number">5</span></span><br></pre></td></tr></table></figure>
+<p><strong>验证标准：</strong> <code>public/pagefind/</code> 目录下存在 <code>.pf_fragment</code> 文件，且 <code>public/pagefind/pagefind-entry.json</code> 可正常访问，即说明 Pagefind 索引已成功生成，本地搜索功能可用。</p>
+<h3 id="索引目录清理说明（重要）">索引目录清理说明（重要）</h3>
+<p>Pagefind 的静态索引分片文件不会在构建时自动清理，旧文件会原样残留。这是 Pagefind 的设计：文件名由内容哈希计算，同名文件会被覆盖（不膨胀），但<strong>已删除的文章对应的分片文件会变成孤儿文件，无法被自动回收</strong>。</p>
+<p>实测表现：</p>
+<ul>
+<li>两篇文章生成约 15 个分片文件，原样重新构建仍是 15 个（同名覆盖，不新增）</li>
+<li>删除一篇文章后，文件数反而可能上升到 17 个（旧文件残留，新文件添加）</li>
+<li>再修改一篇文章，文件数可能涨到 20 个</li>
+<li>清空 <code>public/pagefind/</code> 目录后，仅保留一篇文章时只需约 14 个文件，多出的 6 个即是孤儿文件</li>
+</ul>
+<p>这些孤儿文件已不在 <code>pagefind-entry.json</code> 的索引清单里（删文后 <code>page_count</code> 会减少），所以<strong>不会导致已删文章重新被搜索到</strong>。其代价纯粹是目录体积和文件数量的无谓增长，白耗托管空间。</p>
+<p><strong>解决方案：</strong></p>
+<ol>
+<li><strong>每次构建前清空目录</strong>：在执行 <code>hexo generate &amp;&amp; pagefind --site public</code> 之前，先删除 <code>public/pagefind/</code> 目录：<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Remove-Item</span> <span class="literal">-Recurse</span> <span class="literal">-Force</span> <span class="string">&quot;public/pagefind&quot;</span></span><br><span class="line">hexo generate &amp;&amp; pagefind <span class="literal">--site</span> public</span><br></pre></td></tr></table></figure>
+或更简单地：<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">hexo clean &amp;&amp; hexo g &amp;&amp; pagefind <span class="attr">--site</span> public</span><br></pre></td></tr></table></figure>
+</li>
+<li><strong>CI 中不缓存该目录</strong>：避免孤儿文件被缓存和重复上传。</li>
+<li><strong>部署时同步删除远端多余文件</strong>：使用支持同步删除的方式（如 <code>rsync --delete</code>），避免远端积攒孤立文件。</li>
+</ol>
+<hr>
+<h2 id="Pagefind-搜索行为说明（中英文匹配差异）">Pagefind 搜索行为说明（中英文匹配差异）</h2>
+<p>Pagefind 的搜索行为取决于目标语言的分词策略，中英文表现不同，这不是 Bug，而是设计所致。</p>
+<h3 id="英文：单词级前缀匹配">英文：单词级前缀匹配</h3>
+<ul>
+<li>Pagefind 对英文按单词边界分词，每个单词作为独立索引项。</li>
+<li>搜索时采用前缀匹配：搜索 <code>ans</code> 或 <code>answe</code> 可以命中 <code>answer</code>，但搜索 <code>wer</code>（单词中间片段）不会命中 <code>answer</code>，因为 <code>wer</code> 既不是 <code>answer</code> 的前缀，也不是独立单词。</li>
+<li>示例：搜索 <code>wer</code> → 无匹配；搜索 <code>ans</code> → 匹配 <code>answer</code>。</li>
+</ul>
+<h3 id="中文：字符级子串匹配">中文：字符级子串匹配</h3>
+<ul>
+<li>Pagefind 对中文按字符级别索引，不强制单词边界。</li>
+<li>搜索支持子串匹配：搜索 <code>安全</code> 可以命中 <code>公共安全系统</code>；搜索 <code>全系</code> 也可以命中 <code>公共安全系统</code>。</li>
+<li>示例：搜索 <code>安全</code> → 匹配 <code>公共安全系统</code>；搜索 <code>全系</code> → 匹配 <code>公共安全系统</code>。</li>
+</ul>
+<h3 id="是否支持开启英文子串匹配？">是否支持开启英文子串匹配？</h3>
+<p>不支持。Pagefind 不提供开启英文“中间子串匹配”的配置开关。</p>
+<p>即使尝试通过修改 pagefind.js 源码或自定义选项强行实现，也不建议，原因如下：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>索引体积膨胀</td>
+<td>中间子串匹配需要为每个单词的所有子串建立索引，体积会线性甚至指数级增长</td>
+</tr>
+<tr>
+<td>搜索精度下降</td>
+<td>搜索 <code>her</code> 会匹配 <code>whether</code>、<code>ether</code>、<code>schema</code> 等大量无关结果</td>
+</tr>
+<tr>
+<td>查询性能下降</td>
+<td>子串匹配的查询开销远大于前缀匹配</td>
+</tr>
+</tbody>
+</table>
+<h3 id="建议">建议</h3>
+<ul>
+<li>保持默认设置：Pagefind 默认行为（英文前缀匹配 + 中文子串匹配）对静态博客场景通常已足够。</li>
+<li>调整搜索习惯：搜索英文时，尽量使用完整单词或单词前缀（如 <code>answer</code>、<code>ans</code>），而不是中间片段（如 <code>wer</code>）。</li>
+<li>如需子串匹配：可考虑其他方案，如 Lunr.js、Algolia、MeiliSearch、Elasticsearch 等，但这些方案通常需要更复杂的构建或服务端支持，不适合简单的静态博客场景。</li>
+</ul>
+<hr>
+<p>完成以上步骤后，Pagefind 即已成功融入 Hexo (Butterfly) 的本地搜索 UI，支持文章标题搜索、关键词赤色字体高亮（无背景色）、仅显示文章页面结果、搜索结果序号（需开启 <code>pagination.enable</code>）以及分页导航（结果较多时自动分页）。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://slowbirdie.github.io">slowbirdie</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://slowbirdie.github.io/2026/12/30/PAGEFIND_INTEGRATION/">https://slowbirdie.github.io/2026/12/30/PAGEFIND_INTEGRATION/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://slowbirdie.github.io" target="_blank">笨鸟Slie</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&amp;pid=hp&amp;w=1920" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(8)/" title="Hello World8"><img class="cover" src="https://cn.bing.com/th?id=OHR.PlayfulHumpback_ZH-CN2241016258_UHD.jpg&amp;pid=hp&amp;w=1920" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post" loading='lazy'><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Hello World8</div></div><div class="info-2"><div class="info-item-1">Welcome8 to Hexo! This is your very first post. Check documentation for more info. If you get any problems when using Hexo, you can find the answer in troubleshooting or you can ask me on GitHub. Quick Start Create a new post 1$ hexo new &quot;My New Post&quot; More info: Writing Run server 1$ hexo server More info: Server Generate static files 1$ hexo generate More info: Generating Deploy to remote sites 1$ hexo deploy More info: Deployment                   壁紙       收藏的一些壁紙                 ...</div></div></div></a></nav><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/slowbirdie-icon.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" loading='lazy'/></div><div class="author-info-name">slowbirdie</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">10</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/slowbirdie"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/slowbirdie" target="_blank" title="Github"><i class="fab fa-github" style="color: #24292e;"></i></a><a class="social-icon" href="mailto:slowbirdie.top@outlook.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: #4a7dbe;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E7%BD%AE%E6%9D%A1%E4%BB%B6"><span class="toc-number">1.1.</span> <span class="toc-text">前置条件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%85-pagefind"><span class="toc-number">1.2.</span> <span class="toc-text">安装 pagefind</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%AE%E6%94%B9-package-json"><span class="toc-number">1.3.</span> <span class="toc-text">修改 package.json</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA%E6%90%9C%E7%B4%A2%E8%84%9A%E6%9C%AC"><span class="toc-number">1.4.</span> <span class="toc-text">创建搜索脚本</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%AE%E6%94%B9%E4%B8%BB%E9%A2%98%E9%85%8D%E7%BD%AE"><span class="toc-number">1.5.</span> <span class="toc-text">修改主题配置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B7%BB%E5%8A%A0%E9%AB%98%E4%BA%AE-CSS-%E6%A0%B7%E5%BC%8F"><span class="toc-number">1.6.</span> <span class="toc-text">添加高亮 CSS 样式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8E%9F%E7%89%88-Butterfly-%E6%9C%AC%E5%9C%B0%E6%90%9C%E7%B4%A2%E6%8F%92%E4%BB%B6%EF%BC%88hexo-blog-search%EF%BC%89%E7%9A%84%E9%AB%98%E4%BA%AE%E5%AE%9E%E7%8E%B0"><span class="toc-number">1.6.1.</span> <span class="toc-text">原版 Butterfly 本地搜索插件（hexo-blog-search）的高亮实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Pagefind-%E4%B8%8E%E5%8E%9F%E7%89%88%E7%9A%84%E5%85%B3%E9%94%AE%E5%B7%AE%E5%BC%82"><span class="toc-number">1.6.2.</span> <span class="toc-text">Pagefind 与原版的关键差异</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%BE%E7%BD%AE-CSS-%E6%A0%B7%E5%BC%8F"><span class="toc-number">1.6.3.</span> <span class="toc-text">设置 CSS 样式</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9C%88%E5%AE%9A%E7%B4%A2%E5%BC%95%E8%8C%83%E5%9B%B4%EF%BC%88%E5%8F%AA%E7%B4%A2%E5%BC%95%E6%96%87%E7%AB%A0%E6%AD%A3%E6%96%87%EF%BC%8C%E6%8E%92%E9%99%A4%E5%AF%BC%E8%88%AA%E5%92%8C%E4%BE%A7%E6%A0%8F%EF%BC%89"><span class="toc-number">1.7.</span> <span class="toc-text">圈定索引范围（只索引文章正文，排除导航和侧栏）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%A1%88-A%EF%BC%9A%E4%BD%BF%E7%94%A8-data-pagefind-body%EF%BC%88%E6%8E%A8%E8%8D%90%EF%BC%89"><span class="toc-number">1.7.1.</span> <span class="toc-text">方案 A：使用 data-pagefind-body（推荐）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%A1%88-B%EF%BC%9A%E4%BD%BF%E7%94%A8-data-pagefind-ignore"><span class="toc-number">1.7.2.</span> <span class="toc-text">方案 B：使用 data-pagefind-ignore</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%AA%8C%E8%AF%81"><span class="toc-number">1.7.3.</span> <span class="toc-text">验证</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9E%84%E5%BB%BA%E5%B9%B6%E5%90%AF%E5%8A%A8"><span class="toc-number">1.8.</span> <span class="toc-text">构建并启动</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%8B%E8%AF%95%E6%AD%A5%E9%AA%A4"><span class="toc-number">1.9.</span> <span class="toc-text">测试步骤</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98%E6%8E%92%E6%9F%A5"><span class="toc-number">1.10.</span> <span class="toc-text">常见问题排查</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%AA%8C%E8%AF%81%E6%B8%85%E5%8D%95"><span class="toc-number">1.11.</span> <span class="toc-text">验证清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%B4%E8%A7%82%E9%AA%8C%E8%AF%81%EF%BC%9A%E6%9F%A5%E7%9C%8B-Pagefind-%E5%88%86%E7%89%87%E6%96%87%E4%BB%B6"><span class="toc-number">1.12.</span> <span class="toc-text">直观验证：查看 Pagefind 分片文件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B4%A2%E5%BC%95%E7%9B%AE%E5%BD%95%E6%B8%85%E7%90%86%E8%AF%B4%E6%98%8E%EF%BC%88%E9%87%8D%E8%A6%81%EF%BC%89"><span class="toc-number">1.12.1.</span> <span class="toc-text">索引目录清理说明（重要）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Pagefind-%E6%90%9C%E7%B4%A2%E8%A1%8C%E4%B8%BA%E8%AF%B4%E6%98%8E%EF%BC%88%E4%B8%AD%E8%8B%B1%E6%96%87%E5%8C%B9%E9%85%8D%E5%B7%AE%E5%BC%82%EF%BC%89"><span class="toc-number">1.13.</span> <span class="toc-text">Pagefind 搜索行为说明（中英文匹配差异）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%8B%B1%E6%96%87%EF%BC%9A%E5%8D%95%E8%AF%8D%E7%BA%A7%E5%89%8D%E7%BC%80%E5%8C%B9%E9%85%8D"><span class="toc-number">1.13.1.</span> <span class="toc-text">英文：单词级前缀匹配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%EF%BC%9A%E5%AD%97%E7%AC%A6%E7%BA%A7%E5%AD%90%E4%B8%B2%E5%8C%B9%E9%85%8D"><span class="toc-number">1.13.2.</span> <span class="toc-text">中文：字符级子串匹配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%98%AF%E5%90%A6%E6%94%AF%E6%8C%81%E5%BC%80%E5%90%AF%E8%8B%B1%E6%96%87%E5%AD%90%E4%B8%B2%E5%8C%B9%E9%85%8D%EF%BC%9F"><span class="toc-number">1.13.3.</span> <span class="toc-text">是否支持开启英文子串匹配？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BB%BA%E8%AE%AE"><span class="toc-number">1.13.4.</span> <span class="toc-text">建议</span></a></li></ol></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/30/PAGEFIND_INTEGRATION/" title="Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程"><img src="https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&amp;pid=hp&amp;w=1920" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程" loading='lazy'/></a><div class="content"><a class="title" href="/2026/12/30/PAGEFIND_INTEGRATION/" title="Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程">Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</a><time datetime="2026-12-30T06:57:46.203Z" title="发表于 2026-12-30 14:57:46">2026-12-30</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(8)/" title="Hello World8"><img src="https://cn.bing.com/th?id=OHR.PlayfulHumpback_ZH-CN2241016258_UHD.jpg&amp;pid=hp&amp;w=1920" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Hello World8" loading='lazy'/></a><div class="content"><a class="title" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(8)/" title="Hello World8">Hello World8</a><time datetime="2026-12-29T02:19:25.934Z" title="发表于 2026-12-29 10:19:25">2026-12-29</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(7)/" title="Hello World7"><img src="https://cn.bing.com/th?id=OHR.GoliathHeron_ZH-CN2413747227_UHD.jpg&amp;pid=hp&amp;w=1920" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Hello World7" loading='lazy'/></a><div class="content"><a class="title" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(7)/" title="Hello World7">Hello World7</a><time datetime="2026-12-29T02:19:25.201Z" title="发表于 2026-12-29 10:19:25">2026-12-29</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(6)/" title="Hello World6"><img src="https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&amp;pid=hp&amp;w=1920" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Hello World6" loading='lazy'/></a><div class="content"><a class="title" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(6)/" title="Hello World6">Hello World6</a><time datetime="2026-12-29T02:19:23.288Z" title="发表于 2026-12-29 10:19:23">2026-12-29</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(5)/" title="Hello World5"><img src="https://cn.bing.com/th?id=OHR.PlayfulHumpback_ZH-CN2241016258_UHD.jpg&amp;pid=hp&amp;w=1920" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Hello World5" loading='lazy'/></a><div class="content"><a class="title" href="/2026/12/29/hello-world%20-%20%E5%89%AF%E6%9C%AC%20(5)/" title="Hello World5">Hello World5</a><time datetime="2026-12-29T02:19:22.383Z" title="发表于 2026-12-29 10:19:22">2026-12-29</time></div></div></div></div></div></div></main><footer id="footer" style="background-image: url(https://cn.bing.com/th?id=OHR.CliffsEtretat_ZH-CN1961838068_UHD.jpg&amp;pid=hp&amp;w=1920);"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2023 - 2026 By slowbirdie</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">嗨! 欢迎来到我的<a href="https://slowbirdie.github.io/">blog</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.3"></script><script src="/js/main.js?v=5.7.3"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.15/dist/fancybox/fancybox.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.min.js" type="module"></script><script src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><div class="js-pjax"><script>(() => {
+  const parseViewBox = viewBox => {
+    if (!viewBox) return null
+    const parts = viewBox.trim().split(/[\s,]+/).map(n => Number(n))
+    if (parts.length !== 4 || parts.some(n => Number.isNaN(n))) return null
+    return parts
+  }
+
+  const getSvgViewBox = svg => {
+    const attr = parseViewBox(svg.getAttribute('viewBox'))
+    if (attr) return attr
+
+    // Fallback: use bbox to build a viewBox
+    try {
+      const bbox = svg.getBBox()
+      if (bbox && bbox.width && bbox.height) return [bbox.x, bbox.y, bbox.width, bbox.height]
+    } catch (e) {
+      // getBBox may fail on some edge cases; ignore
+    }
+
+    const w = Number(svg.getAttribute('width')) || 0
+    const h = Number(svg.getAttribute('height')) || 0
+    if (w > 0 && h > 0) return [0, 0, w, h]
+    return [0, 0, 100, 100]
+  }
+
+  const setSvgViewBox = (svg, vb) => {
+    svg.setAttribute('viewBox', `${vb[0]} ${vb[1]} ${vb[2]} ${vb[3]}`)
+  }
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
+
+  const openSvgInNewTab = ({ source, initViewBox }) => {
+    const getClonedSvg = () => {
+      if (typeof source === 'string') {
+        const template = document.createElement('template')
+        template.innerHTML = source.trim()
+        const svg = template.content.querySelector('svg')
+        return svg ? svg.cloneNode(true) : null
+      }
+      if (source && typeof source.cloneNode === 'function') {
+        return source.cloneNode(true)
+      }
+      return null
+    }
+
+    const clone = getClonedSvg()
+    if (!clone) return
+    if (initViewBox && initViewBox.length === 4) {
+      clone.setAttribute('viewBox', initViewBox.join(' '))
+    }
+    if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    if (!clone.getAttribute('xmlns:xlink') && clone.innerHTML.includes('xlink:')) {
+      clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink')
+    }
+    // inject background to match current theme
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+    const bg = getComputedStyle(document.body).backgroundColor || (isDark ? '#1e1e1e' : '#ffffff')
+    if (!clone.style.background) clone.style.background = bg
+
+    const serializer = new XMLSerializer()
+    const svgSource = serializer.serializeToString(clone)
+    const htmlSource = `<!doctype html><html><head><meta charset="utf-8" />
+      <style>
+        html, body { width: 100%; height: 100%; margin: 0; display: flex; align-items: center; justify-content: center; background: ${bg}; }
+        svg { max-width: 100%; max-height: 100%; height: auto; width: auto; }
+      </style>
+      </head><body>${svgSource}<\/body><\/html>`
+    const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank', 'noopener')
+
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }
+
+  const attachMermaidViewerButton = wrap => {
+    let btn = wrap.querySelector('.mermaid-open-btn')
+    if (!btn) {
+      btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'mermaid-open-btn'
+      wrap.appendChild(btn)
+    }
+
+    btn.innerHTML = '<i class="fa fa-search fa-fw" aria-hidden="true"></i>'
+
+    if (!btn.__mermaidViewerBound) {
+      btn.addEventListener('click', e => {
+        e.preventDefault()
+        e.stopPropagation()
+        const svg = wrap.__mermaidOriginalSvg || wrap.querySelector('svg')
+        if (!svg) return
+        const initViewBox = wrap.__mermaidInitViewBox
+        openSvgInNewTab({ source: svg, initViewBox })
+      })
+      btn.__mermaidViewerBound = true
+    }
+  }
+
+  // Zoom around a point (px, py) in the SVG viewport (in viewBox coordinates)
+  const zoomAtPoint = (vb, factor, px, py) => {
+    const w = vb[2] * factor
+    const h = vb[3] * factor
+    const nx = px - (px - vb[0]) * factor
+    const ny = py - (py - vb[1]) * factor
+    return [nx, ny, w, h]
+  }
+
+  const initMermaidGestures = wrap => {
+    // Clean up previous event listeners and pending frames
+    if (wrap.__mermaidAbortController) {
+      wrap.__mermaidAbortController.abort()
+      if (wrap.__mermaidRafId) cancelAnimationFrame(wrap.__mermaidRafId)
+    }
+    const ac = new AbortController()
+    wrap.__mermaidAbortController = ac
+    const svg = wrap.querySelector('svg')
+    if (!svg) return
+
+    // Ensure viewBox exists so gestures always work
+    const initVb = getSvgViewBox(svg)
+    wrap.__mermaidInitViewBox = initVb
+    wrap.__mermaidCurViewBox = initVb.slice()
+    setSvgViewBox(svg, initVb)
+    // Disable default gestures to prevent scroll chaining and pinch-zoom penetration in Chrome
+    svg.style.touchAction = 'none'
+
+    // Cache BoundingClientRect, throttled on scroll to reduce reflow
+    let cachedRect = svg.getBoundingClientRect()
+    let rectDirty = false
+    const markRectDirty = () => { rectDirty = true }
+    window.addEventListener('resize', markRectDirty, { signal: ac.signal })
+    window.addEventListener('scroll', markRectDirty, { signal: ac.signal, capture: true })
+    const getRect = () => {
+      if (rectDirty) {
+        cachedRect = svg.getBoundingClientRect()
+        rectDirty = false
+      }
+      return cachedRect
+    }
+
+    // Precompute clamp bounds from initial viewBox
+    const minW = initVb[2] * 0.1
+    const maxW = initVb[2] * 10
+    const minH = initVb[3] * 0.1
+    const maxH = initVb[3] * 10
+    const clampVb = vb => {
+      const out = vb.slice()
+      out[2] = clamp(out[2], minW, maxW)
+      out[3] = clamp(out[3], minH, maxH)
+      return out
+    }
+
+    // Throttle DOM updates using requestAnimationFrame
+    let pendingVb = null
+    let rafId = null
+    const applyVb = () => {
+      if (pendingVb) {
+        wrap.__mermaidCurViewBox = pendingVb
+        setSvgViewBox(svg, pendingVb)
+        pendingVb = null
+      }
+      rafId = null
+      wrap.__mermaidRafId = null
+    }
+    const setCurVb = vb => {
+      pendingVb = clampVb(vb)
+      if (!rafId) {
+        rafId = requestAnimationFrame(applyVb)
+        wrap.__mermaidRafId = rafId
+      }
+    }
+
+    const state = {
+      pointers: new Map(),
+      startVb: null,
+      startDist: 0,
+      lastPointerX: 0,
+      lastPointerY: 0
+    }
+
+    const onPointerDown = e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      svg.setPointerCapture(e.pointerId)
+      const curVb = wrap.__mermaidCurViewBox
+      state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (state.pointers.size === 1) {
+        state.startVb = curVb.slice()
+        state.lastPointerX = e.clientX
+        state.lastPointerY = e.clientY
+      } else if (state.pointers.size === 2) {
+        const pts = [...state.pointers.values()]
+        const dx = pts[0].x - pts[1].x
+        const dy = pts[0].y - pts[1].y
+        state.startDist = Math.hypot(dx, dy)
+        state.startVb = curVb.slice()
+      }
+    }
+
+    const onPointerMove = e => {
+      if (!state.pointers.has(e.pointerId)) return
+      state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const curVb = wrap.__mermaidCurViewBox
+      const rect = getRect()
+      if (state.pointers.size === 1 && state.startVb) {
+        const p = state.pointers.values().next().value
+        const dxClient = p.x - state.lastPointerX
+        const dyClient = p.y - state.lastPointerY
+        state.lastPointerX = p.x
+        state.lastPointerY = p.y
+        const dx = dxClient * (curVb[2] / rect.width)
+        const dy = dyClient * (curVb[3] / rect.height)
+        setCurVb([curVb[0] - dx, curVb[1] - dy, curVb[2], curVb[3]])
+        return
+      }
+      if (state.pointers.size === 2 && state.startVb && state.startDist > 0) {
+        const pts = [...state.pointers.values()]
+        const dx = pts[0].x - pts[1].x
+        const dy = pts[0].y - pts[1].y
+        const dist = Math.hypot(dx, dy)
+        if (!dist) return
+        const factor = state.startDist / dist
+        const cx = (pts[0].x + pts[1].x) / 2
+        const cy = (pts[0].y + pts[1].y) / 2
+        const px = curVb[0] + (cx - rect.left) * (curVb[2] / rect.width)
+        const py = curVb[1] + (cy - rect.top) * (curVb[3] / rect.height)
+        setCurVb(zoomAtPoint(state.startVb, factor, px, py))
+      }
+    }
+
+    const onPointerUpOrCancel = e => {
+      // Release PointerCapture to avoid event capture anomalies
+      if (svg.hasPointerCapture && svg.hasPointerCapture(e.pointerId)) {
+        svg.releasePointerCapture(e.pointerId)
+      }
+      state.pointers.delete(e.pointerId)
+      if (state.pointers.size === 0) {
+        state.startVb = null
+        state.startDist = 0
+      } else if (state.pointers.size === 1) {
+        const p = state.pointers.values().next().value
+        state.lastPointerX = p.x
+        state.lastPointerY = p.y
+      }
+    }
+
+    const onWheel = e => {
+      // Prevent event bubbling from triggering external scroll
+      e.preventDefault()
+      e.stopPropagation()
+      // Normalize deltaY across deltaMode (Chrome uses pixels, Safari uses lines)
+      let delta = e.deltaY
+      if (e.deltaMode === 1) delta *= 16
+      else if (e.deltaMode === 2) delta *= 400
+
+      // Continuous zoom factor: smoother than fixed 1.1/0.9 steps
+      const zoomFactor = Math.pow(1.001, delta)
+
+      const curVb = wrap.__mermaidCurViewBox
+      const rect = getRect()
+      const px = curVb[0] + (e.clientX - rect.left) * (curVb[2] / rect.width)
+      const py = curVb[1] + (e.clientY - rect.top) * (curVb[3] / rect.height)
+      setCurVb(zoomAtPoint(curVb, zoomFactor, px, py))
+    }
+
+    const onDblClick = () => {
+      const init = wrap.__mermaidInitViewBox
+      if (init) setCurVb(init)
+    }
+
+    svg.addEventListener('pointerdown', onPointerDown, { signal: ac.signal })
+    svg.addEventListener('pointermove', onPointerMove, { signal: ac.signal })
+    svg.addEventListener('pointerup', onPointerUpOrCancel, { signal: ac.signal })
+    svg.addEventListener('pointercancel', onPointerUpOrCancel, { signal: ac.signal })
+    svg.addEventListener('wheel', onWheel, { passive: false, signal: ac.signal })
+    svg.addEventListener('dblclick', onDblClick, { signal: ac.signal })
+  }
+
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      // Clean up event listeners and stale content before re-rendering
+      if (item.__mermaidAbortController) {
+        item.__mermaidAbortController.abort()
+      }
+      const oldSvg = item.querySelector('svg')
+      if (oldSvg) oldSvg.remove()
+      const oldError = item.querySelector('.mermaid-error')
+      if (oldError) oldError.remove()
+      let config = {}
+      try {
+        config = mermaidSrc.dataset.config ? JSON.parse(mermaidSrc.dataset.config) : {}
+      } catch (e) {
+        console.warn('[mermaid] failed to parse dataset.config:', e)
+      }
+      if (!config.theme) {
+        config.theme = theme
+      }
+      const mermaidThemeConfig = `%%{init: ${JSON.stringify(config)}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+        if (true) initMermaidGestures(item)
+        item.__mermaidOriginalSvg = svg
+        if (true) attachMermaidViewerButton(item)
+      }
+
+      const handleError = err => {
+        console.error(`[mermaid] render failed for block #${index}:`, err)
+        const errorEl = document.createElement('div')
+        errorEl.className = 'mermaid-error'
+        errorEl.textContent = `Mermaid render error: ${err.message || err}`
+        mermaidSrc.insertAdjacentElement('afterend', errorEl)
+      }
+
+      try {
+        const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+        // mermaid v9 and v10 compatibility
+        if (typeof renderFn === 'string') {
+          renderMermaid(renderFn)
+        } else {
+          renderFn.then(({ svg }) => renderMermaid(svg)).catch(handleError)
+        }
+      } catch (err) {
+        handleError(err)
+      }
+    })
+  }
+
+  const codeToMermaid = $article => {
+    const codeMermaidEle = $article.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    const $article = document.getElementById('article-container')
+    if (!$article) return
+
+    if (true) codeToMermaid($article)
+    const $mermaid = $article.querySelectorAll('.mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@12.4.0/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = {"data-category":"Announcements","data-input-position":"top","data-mapping":"pathname","data-strict":0,"data-reactions-enabled":1,"data-emit-metadata":1,"data-theme":"preferred_color_scheme","data-lang":"zh-CN"}
+
+  const getGiscusTheme = theme => theme === 'dark' ? 'dark' : 'light'
+
+  const createScriptElement = config => {
+    const ele = document.createElement('script')
+    Object.entries(config).forEach(([key, value]) => {
+      ele.setAttribute(key, value)
+    })
+    return ele
+  }
+
+  const loadGiscus = (el = document, key) => {
+    const mappingConfig = isShuoshuo
+      ? { 'data-mapping': 'specific', 'data-term': key }
+      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+
+    const giscusConfig = {
+      src: 'https://giscus.app/client.js',
+      'data-repo': 'slowbirdie/blogComments',
+      'data-repo-id': 'R_kgDOWnzWjg',
+      'data-category-id': 'DIC_kwDOWnzWjs4DOwmf',
+      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
+      'data-reactions-enabled': '1',
+      crossorigin: 'anonymous',
+      async: true,
+      ...option,
+      ...mappingConfig
+    }
+
+    const scriptElement = createScriptElement(giscusConfig)
+
+    el.querySelector('#giscus-wrap').appendChild(scriptElement)
+
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGiscus = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+  }
+
+  const changeGiscusTheme = theme => {
+    const iframe = document.querySelector('#giscus-wrap iframe')
+    if (iframe) {
+      const message = {
+        giscus: {
+          setConfig: {
+            theme: getGiscusTheme(theme)
+          }
+        }
+      }
+      iframe.contentWindow.postMessage(message, 'https://giscus.app')
+    }
+  }
+
+  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+
+  if (isShuoshuo) {
+    'Giscus' === 'Giscus'
+      ? window.shuoshuoComment = { loadComment: loadGiscus }
+      : window.loadOtherComment = loadGiscus
+    return
+  }
+
+  if ('Giscus' === 'Giscus' || !false) {
+    if (false) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
+    else loadGiscus()
+  } else {
+    window.loadOtherComment = loadGiscus
+  }
+})()</script></div><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = false;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><script id="click-heart" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/click-heart.min.js" async="async" mobile="false"></script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js" defer="defer"></script><script>document.addEventListener('DOMContentLoaded', () => {
+  const pjaxSelectors = ["meta[property=\"og:image\"]","meta[property=\"og:title\"]","meta[property=\"og:url\"]","meta[property=\"og:description\"]","link[rel=\"canonical\"]","head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+
+  window.pjax = new Pjax({
+    elements: 'a:not([target="_blank"]):not([data-fancybox])',
+    selectors: pjaxSelectors,
+    cacheBust: false,
+    analytics: false,
+    scrollRestoration: false
+  })
+
+  const triggerPjaxFn = (val) => {
+    if (!val) return
+    Object.values(val).forEach(fn => {
+      try {
+        fn()
+      } catch (err) {
+        console.debug('Pjax callback failed:', err)
+      }
+    })
+  }
+
+  document.addEventListener('pjax:send', () => {
+    // removeEventListener
+    btf.removeGlobalFnEvent('pjaxSendOnce')
+    btf.removeGlobalFnEvent('themeChange')
+
+    // reset readmode
+    const $bodyClassList = document.body.classList
+    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
+
+    triggerPjaxFn(window.globalFn.pjaxSend)
+  })
+
+  document.addEventListener('pjax:complete', () => {
+    btf.removeGlobalFnEvent('pjaxCompleteOnce')
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+      if (!item.parentNode) return
+      const newScript = document.createElement('script')
+      const content = item.text || item.textContent || ''
+      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+      newScript.appendChild(document.createTextNode(content))
+      item.parentNode.replaceChild(newScript, item)
+    })
+
+    triggerPjaxFn(window.globalFn.pjaxComplete)
+  })
+
+  document.addEventListener('pjax:error', e => {
+    const responseURL = e.request && e.request.responseURL
+    if (e.request && e.request.status === 404) {
+      true
+        ? pjax.loadUrl('/404.html')
+        : responseURL && (window.location.href = responseURL)
+    } else if (responseURL) {
+      window.location.href = responseURL
+    }
+  })
+})</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/pagefind-butterfly-search.js"></script></div></div></body></html>
