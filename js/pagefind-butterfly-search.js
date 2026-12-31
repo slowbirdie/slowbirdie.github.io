@@ -20,7 +20,7 @@
   var EMPTY_TPL = '没有找到与「${query}」相关的内容'
   var STATS_TPL = '找到 ${hits} 条结果'
 
-  var POST_URL_RE = /^\/\d{4}\/\d{2}\/\d{2}\//
+  var POST_URL_RE = /^\/(\d{4}\/\d{2}\/\d{2}|[a-f0-9]+)\//
 
   var currentPage = 0
   var allResults = []
