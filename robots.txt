@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+Disallow: /archives/
+Disallow: /categories/
+Disallow: /tags/
+Disallow: /shuoshuo/
+Disallow: /search/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /.git/
+Disallow: /node_modules/
+
+Sitemap: https://slowbirdie.github.io/sitemap.xml
+Sitemap: https://slowbirdie.github.io/baidusitemap.xml
