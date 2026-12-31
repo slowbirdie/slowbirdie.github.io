@@ -170,8 +170,8 @@
 
     var pg = getPaginationConfig()
 
-    bundle().then(function (mod) { return mod.search(term, { limit: LIMIT * 4 }) })
-      .then(function (res) { return Promise.all(res.results.map(function (item) { return item.data() })) })
+    bundle().then(function (mod) { return mod.search(term) })
+      .then(function (res) { return Promise.all(res.results.slice(0, LIMIT * 4).map(function (item) { return item.data() })) })
       .then(function (items) {
         return items.filter(function (data) { return POST_URL_RE.test(data.url || '') }).slice(0, LIMIT)
       })
