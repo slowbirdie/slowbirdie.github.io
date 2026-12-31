@@ -180,10 +180,6 @@
         allResults = items
         currentTerm = term
         renderPage(items, term, pg)
-        var box = $id('local-search-results')
-        if (box) {
-          box.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closeSearch) })
-        }
       })
       .catch(function (e) {
         console.error('Pagefind search error:', e)
@@ -268,6 +264,14 @@
         }
       })
       pagination.dataset.pfBound = '1'
+    }
+
+    var results = $id('local-search-results')
+    if (results && !results.dataset.pfBound) {
+      results.addEventListener('click', function (e) {
+        if (e.target.closest('a')) closeSearch()
+      })
+      results.dataset.pfBound = '1'
     }
   }
 
