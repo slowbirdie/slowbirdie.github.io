@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://slowbirdie.github.io/guestbook/index.html</loc>
+    
+    <lastmod>2027-01-01</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://slowbirdie.github.io/posts/265197db.html</loc>
     
     <lastmod>2027-01-01</lastmod>
@@ -113,15 +122,6 @@
     <loc>https://slowbirdie.github.io/tags/index.html</loc>
     
     <lastmod>2026-12-27</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://slowbirdie.github.io/shuoshuo/index.html</loc>
-    
-    <lastmod>2026-12-26</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

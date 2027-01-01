@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>笨鸟Slie</title>
+    <link>https://slowbirdie.github.io/</link>
+    <description>slowbirdie</description>
+    <language>zh-CN</language>
+    <copyright>All rights reserved 2027, slowbirdie</copyright>
+    <lastBuildDate>Fri, 01 Jan 2027 15:24:00 GMT</lastBuildDate>
+    <generator>Hexo</generator>
+    <image>
+      <url>https://slowbirdie.github.io/icon.png</url>
+      <title>笨鸟Slie</title>
+      <link>https://slowbirdie.github.io/</link>
+    </image>
+    <atom:link href="https://slowbirdie.github.io/rss2.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</title>
+      <link>https://slowbirdie.github.io/posts/265197db.html</link>
+      <description>
+        <![CDATA[<h1>Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</h1>
+<h2 id="前置条件">前置条件</h2>
+<p>确保项目根目录已有 <code>package.json</code>，且已执行过 <code>npm]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Fri, 01 Jan 2027 15:22:54 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World8</title>
+      <link>https://slowbirdie.github.io/posts/40319.html</link>
+      <description>
+        <![CDATA[<p>Welcome8 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:25 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World7</title>
+      <link>https://slowbirdie.github.io/posts/39231.html</link>
+      <description>
+        <![CDATA[<p>Welcome7 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:25 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World6</title>
+      <link>https://slowbirdie.github.io/posts/23038.html</link>
+      <description>
+        <![CDATA[<p>Welcome6 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:23 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World5</title>
+      <link>https://slowbirdie.github.io/posts/22718.html</link>
+      <description>
+        <![CDATA[<p>Welcome5 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:22 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World4</title>
+      <link>https://slowbirdie.github.io/posts/39039.html</link>
+      <description>
+        <![CDATA[<p>Welcome4 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:21 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World3</title>
+      <link>https://slowbirdie.github.io/posts/23102.html</link>
+      <description>
+        <![CDATA[<p>Welcome3 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:13 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World2</title>
+      <link>https://slowbirdie.github.io/posts/39679.html</link>
+      <description>
+        <![CDATA[<p>Welcome2 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:12 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World1</title>
+      <link>https://slowbirdie.github.io/posts/39871.html</link>
+      <description>
+        <![CDATA[<p>Welcome1 to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Tue, 29 Dec 2026 02:19:09 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hello World</title>
+      <link>https://slowbirdie.github.io/posts/16107.html</link>
+      <description>
+        <![CDATA[<p>Welcome to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a>]]>
+      </description>
+      <author>slowbirdie</author>
+      <pubDate>Sat, 26 Dec 2026 06:58:20 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
