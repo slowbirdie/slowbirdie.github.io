@@ -20,8 +20,6 @@
   var EMPTY_TPL = '没有找到与「${query}」相关的内容'
   var STATS_TPL = '找到 ${hits} 条结果'
 
-  var POST_URL_RE = /^\/(\d{4}\/\d{2}\/\d{2}|[a-f0-9]+)\//
-
   var currentPage = 0
   var allResults = []
   var currentTerm = ''
@@ -173,7 +171,7 @@
     bundle().then(function (mod) { return mod.search(term) })
       .then(function (res) { return Promise.all(res.results.slice(0, LIMIT * 4).map(function (item) { return item.data() })) })
       .then(function (items) {
-        return items.filter(function (data) { return POST_URL_RE.test(data.url || '') }).slice(0, LIMIT)
+        return items.slice(0, LIMIT)
       })
       .then(function (items) {
         currentPage = 0
