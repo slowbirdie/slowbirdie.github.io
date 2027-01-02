@@ -11,21 +11,25 @@
   <rights>All rights reserved 2027, slowbirdie</rights>
   <subtitle>slowbirdie</subtitle>
   <title>笨鸟Slie</title>
-  <updated>2027-01-01T15:24:00.143Z</updated>
+  <updated>2027-01-02T11:53:31.390Z</updated>
   <entry>
     <author>
       <name>slowbirdie</name>
     </author>
+    <category term="技术" scheme="https://slowbirdie.top/categories/%E6%8A%80%E6%9C%AF/"/>
+    <category term="Hexo" scheme="https://slowbirdie.top/categories/%E6%8A%80%E6%9C%AF/Hexo/"/>
+    <category term="pagefind" scheme="https://slowbirdie.top/tags/pagefind/"/>
+    <category term="butterfly" scheme="https://slowbirdie.top/tags/butterfly/"/>
     <id>https://slowbirdie.top/posts/265197db.html</id>
     <link href="https://slowbirdie.top/posts/265197db.html"/>
-    <published>2027-01-01T15:22:54.078Z</published>
+    <published>2026-12-31T16:00:00.000Z</published>
     <summary>
       <![CDATA[<h1>Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</h1>
 <h2 id="前置条件">前置条件</h2>
 <p>确保项目根目录已有 <code>package.json</code>，且已执行过 <code>npm]]>
     </summary>
     <title>Pagefind 融入 Hexo (Butterfly) 本地搜索 — 零踩坑教程</title>
-    <updated>2027-01-01T15:24:00.143Z</updated>
+    <updated>2027-01-02T11:53:31.390Z</updated>
   </entry>
   <entry>
     <author>

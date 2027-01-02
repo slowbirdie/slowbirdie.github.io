@@ -2,16 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
-    <loc>https://slowbirdie.top/guestbook/index.html</loc>
+    <loc>https://slowbirdie.top/posts/265197db.html</loc>
     
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   
   <url>
-    <loc>https://slowbirdie.top/posts/265197db.html</loc>
+    <loc>https://slowbirdie.top/guestbook/index.html</loc>
     
     <lastmod>2027-01-01</lastmod>
     
@@ -145,6 +145,34 @@
   </url>
 
   
+  <url>
+    <loc>https://slowbirdie.top/tags/pagefind/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://slowbirdie.top/tags/butterfly/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
 
+  
+  <url>
+    <loc>https://slowbirdie.top/categories/%E6%8A%80%E6%9C%AF/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://slowbirdie.top/categories/%E6%8A%80%E6%9C%AF/Hexo/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
   
 </urlset>

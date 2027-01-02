@@ -6,7 +6,7 @@
     <description>slowbirdie</description>
     <language>zh-CN</language>
     <copyright>All rights reserved 2027, slowbirdie</copyright>
-    <lastBuildDate>Fri, 01 Jan 2027 15:24:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 11:53:31 GMT</lastBuildDate>
     <generator>Hexo</generator>
     <image>
       <url>https://slowbirdie.top/icon.png</url>
@@ -23,7 +23,11 @@
 <p>确保项目根目录已有 <code>package.json</code>，且已执行过 <code>npm]]>
       </description>
       <author>slowbirdie</author>
-      <pubDate>Fri, 01 Jan 2027 15:22:54 GMT</pubDate>
+      <category domain="https://slowbirdie.top/categories/%E6%8A%80%E6%9C%AF/">技术</category>
+      <category domain="https://slowbirdie.top/categories/%E6%8A%80%E6%9C%AF/Hexo/">Hexo</category>
+      <category domain="https://slowbirdie.top/tags/pagefind/">pagefind</category>
+      <category domain="https://slowbirdie.top/tags/butterfly/">butterfly</category>
+      <pubDate>Thu, 31 Dec 2026 16:00:00 GMT</pubDate>
     </item>
     <item>
       <title>Hello World8</title>
